@@ -83,10 +83,30 @@ async function handleExistingTarget(path, languages, overrides) {
 	return applyOverwriteAnswer({ answer, path, languages, overrides });
 }
 
+// Returns false when the file exists, even if another process creates it at the same moment.
+function createIfMissing(path, languages, overrides) {
+	if (existsSync(path)) {
+		return false;
+	}
+	try {
+		writeFileAtomic(path, composeEditorConfig(languages, overrides), { createOnly: true });
+		return true;
+	}
+	catch (error) {
+		if (error.code === 'EEXIST') {
+			return false;
+		}
+		throw error;
+	}
+}
+
 // Resolves to true when the file was written.
 export async function writeTarget({ path, overwrite, languages, overrides }) {
-	if (!existsSync(path) || overwrite) {
+	if (overwrite) {
 		createEditorConfig(path, languages, overrides);
+		return true;
+	}
+	if (createIfMissing(path, languages, overrides)) {
 		return true;
 	}
 	return await handleExistingTarget(path, languages, overrides);

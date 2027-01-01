@@ -1,4 +1,22 @@
-import { accessSync, chmodSync, closeSync, constants, existsSync, fsyncSync, lstatSync, openSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+	accessSync,
+	chmodSync,
+	closeSync,
+	constants,
+	copyFileSync,
+	existsSync,
+	fsyncSync,
+	linkSync,
+	lstatSync,
+	openSync,
+	readdirSync,
+	readlinkSync,
+	realpathSync,
+	renameSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
@@ -141,20 +159,45 @@ function syncDir(path) {
 	}
 }
 
-function applyPermissionsAndRename(temp, target) {
-	// Flush before restoring the destination mode: an owner-write-only destination would break an fsync through the restored mode.
-	syncFile(temp);
+// A rename would replace a file created by someone else in the meantime. Both calls below fail with EEXIST instead.
+function publishNew(temp, target) {
+	try {
+		linkSync(temp, target);
+	}
+	catch (error) {
+		if (error.code === 'EEXIST') {
+			throw error;
+		}
+		// Not every file system supports hard links.
+		copyFileSync(temp, target, constants.COPYFILE_EXCL);
+	}
+	rmSync(temp, { force: true });
+}
+
+function publishOver(temp, target) {
 	if (existsSync(target)) {
 		// Creation applies the process umask, so restore the destination's permissions before the rename.
 		chmodSync(temp, statSync(target).mode % MODE_PERMISSION_SPAN);
 	}
 	renameSync(temp, target);
+}
+
+function publish({ temp, target, createOnly }) {
+	// Flush before restoring the destination mode: an owner-write-only destination would break an fsync through the restored mode.
+	syncFile(temp);
+	if (createOnly) {
+		publishNew(temp, target);
+	}
+	else {
+		publishOver(temp, target);
+	}
 	syncDir(dirname(target));
 }
 
 // A truncating write that fails midway destroys the previous content.
 // Write to a sibling temp file and rename, so the original survives failures.
-export function writeFileAtomic(path, content) {
+// With `createOnly`, an existing target is never replaced: the call fails with EEXIST.
+export function writeFileAtomic(path, content, { createOnly = false } = {}) {
 	const target = resolveTarget(path);
 	if (existsSync(target)) {
 		// Renaming only needs directory permission; refuse write-protected targets like plain writeFileSync does.
@@ -163,7 +206,7 @@ export function writeFileAtomic(path, content) {
 	removeStaleTemps(target);
 	const temp = createTemp(target, content);
 	try {
-		applyPermissionsAndRename(temp, target);
+		publish({ temp, target, createOnly });
 	}
 	catch (error) {
 		rmSync(temp, { force: true });
