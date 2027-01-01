@@ -229,6 +229,30 @@ indent_style = space
 	});
 });
 
+describe('loadCustomTemplate — settings before the first section', () => {
+	it('rejects an HTML page whose lines look like settings', async () => {
+		write('<!doctype html><html lang="en"><title>Sign in</title></html>\n');
+		await assert.rejects(
+			loadCustomTemplate(state.file),
+			/settings before the first section: line 1: '<!doctype html><html lang="en">/u,
+		);
+	});
+
+	it('quotes only the start of a very long line', async () => {
+		write(`<html lang="en">${'x'.repeat(5000)}\n`);
+		await assert.rejects(loadCustomTemplate(state.file), (error) => {
+			assert.match(error.message, /x…'$/u);
+			assert.ok(error.message.length < 400);
+			return true;
+		});
+	});
+
+	it('rejects a setting placed above the first section', async () => {
+		write('root = true\nindent_size = 2\n\n[*]\nindent_style = space\n');
+		await assert.rejects(loadCustomTemplate(state.file), /line 2: 'indent_size = 2'/u);
+	});
+});
+
 describe('loadCustomTemplate — URL input', () => {
 	it('loads via the URL branch with stubbed fetch', async () => {
 		const original = globalThis.fetch;

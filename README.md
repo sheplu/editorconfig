@@ -261,6 +261,7 @@ The custom template must follow the same semantics as the built-ins:
 - Use only known section headers (`[*]`, `[*.md]`, `[*.{js,jsx,...}]`, etc.). Unknown headers (like `[*.proto]`) are rejected.
 - Include `root = true` in the preamble whenever the template redefines `[*]`.
 - Each header may appear at most once.
+- Only comments, blank lines and `root` are allowed above the first section, so that a web page (such as a login page) is never accepted as a template.
 
 URL fetching is constrained for safety: `https://` only (`http://` is rejected before any network call), redirects must stay on https (max 5 hops), 10-second timeout, 1 MB response cap. Templates are fetched on every invocation — there is no local cache.
 
