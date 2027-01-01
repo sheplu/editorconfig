@@ -121,4 +121,4 @@ jobs:
 
       - name: publish
         run: |
-          npm publish --access public --provenance
+          npm stage publish --access public --provenance
