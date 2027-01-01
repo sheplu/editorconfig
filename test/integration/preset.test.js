@@ -90,13 +90,13 @@ describe('check --preset', () => {
 	});
 });
 
-describe('check --preset --recursive', () => {
-	function writeFile(relPath, contents) {
-		const full = join(state.workdir, relPath);
-		mkdirSync(join(full, '..'), { recursive: true });
-		writeFileSync(full, contents, 'utf8');
-	}
+function writeFile(relPath, contents) {
+	const full = join(state.workdir, relPath);
+	mkdirSync(join(full, '..'), { recursive: true });
+	writeFileSync(full, contents, 'utf8');
+}
 
+describe('check --preset --recursive', () => {
 	it('validates a monorepo root against the minimal preset', () => {
 		writeFile('.editorconfig', MINIMAL_BASE_FILE);
 		writeFile('pkg/.editorconfig', PYTHON_CHILD_FILE);

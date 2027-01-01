@@ -88,13 +88,13 @@ describe('check --json — missing base with a language filter', () => {
 	});
 });
 
-describe('check --recursive --json', () => {
-	function writeFile(relPath, contents) {
-		const full = join(state.workdir, relPath);
-		mkdirSync(join(full, '..'), { recursive: true });
-		writeFileSync(full, contents, 'utf8');
-	}
+function writeFile(relPath, contents) {
+	const full = join(state.workdir, relPath);
+	mkdirSync(join(full, '..'), { recursive: true });
+	writeFileSync(full, contents, 'utf8');
+}
 
+describe('check --recursive --json', () => {
 	it('reports every file as JSON with a root and a child entry', () => {
 		writeFile('.editorconfig', BUILTIN_BASE_FILE);
 		writeFile('pkg/.editorconfig', PYTHON_CHILD_FILE);

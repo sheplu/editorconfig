@@ -36,6 +36,19 @@ function writeFile(relPath, contents) {
 
 const VALID_ROOT = BUILTIN_BASE_FILE;
 
+function withLockedSubdir(check) {
+	writeFile('.editorconfig', VALID_ROOT);
+	const locked = join(state.workdir, 'locked');
+	mkdirSync(locked, { recursive: true });
+	chmodSync(locked, 0o000);
+	try {
+		check();
+	}
+	finally {
+		chmodSync(locked, 0o755);
+	}
+}
+
 describe('check --recursive — degenerate child files', () => {
 	it('treats an empty child .editorconfig as a no-op pass', () => {
 		writeFile('.editorconfig', VALID_ROOT);
@@ -117,19 +130,6 @@ describe('check --recursive — unreadable directories', () => {
 			chmodSync(locked, 0o755);
 		}
 	});
-
-	function withLockedSubdir(check) {
-		writeFile('.editorconfig', VALID_ROOT);
-		const locked = join(state.workdir, 'locked');
-		mkdirSync(locked, { recursive: true });
-		chmodSync(locked, 0o000);
-		try {
-			check();
-		}
-		finally {
-			chmodSync(locked, 0o755);
-		}
-	}
 
 	it('reports skipped descendant directories in the --json payload', { skip: SKIP_LOCKED }, () => {
 		withLockedSubdir(() => {

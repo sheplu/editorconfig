@@ -111,6 +111,33 @@ export function collectDiagnostics(lines) {
 	return diagnostics;
 }
 
+function withoutTrailingBlankLines(lines) {
+	let end = lines.length;
+	while (end > 0 && lines[end - 1].trim() === '') {
+		end -= 1;
+	}
+	return lines.slice(0, end);
+}
+
+function rawBlockOf(section) {
+	return [section.header, ...withoutTrailingBlankLines(section.lines)].join('\n');
+}
+
+function rawBlocksFrom(sections) {
+	const blocks = new Map();
+	for (const section of sections) {
+		const block = rawBlockOf(section);
+		// Keep every copy of a duplicated header: consolidation drops comments from every copy, and consumers must be able to disclose each one before that happens.
+		if (blocks.has(section.header)) {
+			blocks.set(section.header, `${blocks.get(section.header)}\n\n${block}`);
+		}
+		else {
+			blocks.set(section.header, block);
+		}
+	}
+	return blocks;
+}
+
 export function parseSections(text) {
 	const normalized = text.replaceAll(/\r\n?/gu, '\n');
 	const lines = normalized.split('\n');
@@ -166,33 +193,6 @@ export function stripInvalidLines(block) {
 		.split('\n')
 		.filter((line) => isValidLine(line.trim()))
 		.join('\n');
-}
-
-function withoutTrailingBlankLines(lines) {
-	let end = lines.length;
-	while (end > 0 && lines[end - 1].trim() === '') {
-		end -= 1;
-	}
-	return lines.slice(0, end);
-}
-
-function rawBlockOf(section) {
-	return [section.header, ...withoutTrailingBlankLines(section.lines)].join('\n');
-}
-
-function rawBlocksFrom(sections) {
-	const blocks = new Map();
-	for (const section of sections) {
-		const block = rawBlockOf(section);
-		// Keep every copy of a duplicated header: consolidation drops comments from every copy, and consumers must be able to disclose each one before that happens.
-		if (blocks.has(section.header)) {
-			blocks.set(section.header, `${blocks.get(section.header)}\n\n${block}`);
-		}
-		else {
-			blocks.set(section.header, block);
-		}
-	}
-	return blocks;
 }
 
 export function extractRawSections(text) {

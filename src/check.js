@@ -130,6 +130,13 @@ function buildBaseIssuesForRole(parsed, role) {
 	return buildRootBaseIssues(parsed);
 }
 
+function effectiveLanguagesForRole(parsedLanguages, role) {
+	if (role === 'child') {
+		return NO_LANGUAGE_FILTER;
+	}
+	return parsedLanguages;
+}
+
 export function compareEditorConfigForRole({
 	path,
 	parsedLanguages = NO_LANGUAGE_FILTER,
@@ -146,13 +153,6 @@ export function compareEditorConfigForRole({
 	const effectiveLanguages = effectiveLanguagesForRole(parsedLanguages, role);
 	const results = buildResults({ parsedLanguages: effectiveLanguages, parsed, overrides, role });
 	return { baseIssues, syntaxIssues, results, parsed };
-}
-
-function effectiveLanguagesForRole(parsedLanguages, role) {
-	if (role === 'child') {
-		return NO_LANGUAGE_FILTER;
-	}
-	return parsedLanguages;
 }
 
 export function compareEditorConfig(path = '.editorconfig', parsedLanguages = NO_LANGUAGE_FILTER, overrides = EMPTY_OVERRIDES) {
