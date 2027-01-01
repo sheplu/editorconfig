@@ -9,6 +9,11 @@ import { runWrite } from './write-flow.js';
 
 const OVERRIDES_FAILED = Symbol('overrides-failed');
 const PRESET_FAILED = Symbol('preset-failed');
+const CHECK_ONLY_FLAGS = [
+	{ name: 'recursive', label: '--recursive (-r)' },
+	{ name: 'strict', label: '--strict (-s)' },
+	{ name: 'json', label: '--json' },
+];
 
 function resolvePresetName(presetValue) {
 	if (typeof presetValue !== 'string') {
@@ -77,6 +82,16 @@ function dispatchCheck({ path, languages, strict, overrides, recursive, json }) 
 	}
 }
 
+function rejectCheckOnlyFlags(values) {
+	const used = CHECK_ONLY_FLAGS.find(({ name }) => values[name]);
+	if (!used) {
+		return false;
+	}
+	logger.error(`${used.label} is only supported with --mode=check`);
+	process.exitCode = 1;
+	return true;
+}
+
 async function dispatchWrite({ path, overwrite, languages, overrides }) {
 	try {
 		await runWrite({ path, overwrite, parsedLanguages: languages, overrides });
@@ -87,15 +102,8 @@ async function dispatchWrite({ path, overwrite, languages, overrides }) {
 	}
 }
 
-async function handleWrite({ path, overwrite, languages, overrides, recursive, json }) {
-	if (recursive) {
-		logger.error('--recursive (-r) is only supported with --mode=check');
-		process.exitCode = 1;
-		return;
-	}
-	if (json) {
-		logger.error('--json is only supported with --mode=check');
-		process.exitCode = 1;
+async function handleWrite({ path, overwrite, languages, strict, overrides, recursive, json }) {
+	if (rejectCheckOnlyFlags({ recursive, strict, json })) {
 		return;
 	}
 	await dispatchWrite({ path, overwrite, languages, overrides });
@@ -111,15 +119,8 @@ async function dispatchFix({ path, overwrite, languages, overrides }) {
 	}
 }
 
-async function handleFix({ path, overwrite, languages, overrides, recursive, json }) {
-	if (recursive) {
-		logger.error('--recursive (-r) is only supported with --mode=check');
-		process.exitCode = 1;
-		return;
-	}
-	if (json) {
-		logger.error('--json is only supported with --mode=check');
-		process.exitCode = 1;
+async function handleFix({ path, overwrite, languages, strict, overrides, recursive, json }) {
+	if (rejectCheckOnlyFlags({ recursive, strict, json })) {
 		return;
 	}
 	await dispatchFix({ path, overwrite, languages, overrides });
@@ -132,13 +133,13 @@ function reportInvalidCommand() {
 
 function runCommand({ mode, path, overwrite, languages, strict, overrides, recursive, json }) {
 	if (mode === 'write') {
-		return handleWrite({ path, overwrite, languages, overrides, recursive, json });
+		return handleWrite({ path, overwrite, languages, strict, overrides, recursive, json });
 	}
 	if (mode === 'check') {
 		return dispatchCheck({ path, languages, strict, overrides, recursive, json });
 	}
 	if (mode === 'fix') {
-		return handleFix({ path, overwrite, languages, overrides, recursive, json });
+		return handleFix({ path, overwrite, languages, strict, overrides, recursive, json });
 	}
 	reportInvalidCommand();
 }

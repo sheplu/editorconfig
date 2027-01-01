@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +58,23 @@ describe('CLI argument errors', () => {
 		const result = runCli([`--path=${state.target}`]);
 		assert.notEqual(result.status, 0);
 		assert.match(result.stderr, /invalid command/u);
+	});
+});
+
+describe('--strict outside check mode', () => {
+	it('rejects --strict with --mode=write and writes nothing', () => {
+		const result = runCli(['--mode=write', `--path=${state.target}`, '--strict']);
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /--strict \(-s\) is only supported with --mode=check/u);
+		assert.equal(existsSync(state.target), false);
+	});
+
+	it('rejects --strict with --mode=fix and leaves the file alone', () => {
+		writeFileSync(state.target, '[*]\nindent_style = space\n', 'utf8');
+		const result = runCli(['--mode=fix', `--path=${state.target}`, '--strict', '--overwrite']);
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /--strict \(-s\) is only supported with --mode=check/u);
+		assert.equal(readFileSync(state.target, 'utf8'), '[*]\nindent_style = space\n');
 	});
 });
 
@@ -153,19 +170,5 @@ describe('--languages parsing — typos and bad input', () => {
 		]);
 		assert.notEqual(result.status, 0);
 		assert.match(result.stderr, /unknown language: 'foo'/u);
-	});
-});
-
-describe('--strict only matters for check mode', () => {
-	it('does not affect --mode=write (writes successfully, exit 0)', () => {
-		const result = runCli([
-			'--mode=write',
-			`--path=${state.target}`,
-			'--languages=',
-			'--strict',
-		]);
-		assert.equal(result.status, 0, result.stderr);
-		const content = readFileSync(state.target, 'utf8');
-		assert.match(content, /^root = true/u);
 	});
 });
