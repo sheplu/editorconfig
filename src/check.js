@@ -43,6 +43,12 @@ const FAILING_STATUSES = new Set([
 	'duplicate',
 ]);
 
+export function printJson(payload) {
+	// A replacer function would be called for every value, and this is slow on large repos.
+	// eslint-disable-next-line unicorn/no-null
+	logger.log(JSON.stringify(payload, null, 2));
+}
+
 function formatLine({ header, status }) {
 	const glyph = STATUS_GLYPH[status];
 	const detail = STATUS_DETAIL[status];
@@ -70,12 +76,8 @@ function buildHeading(displayPath, label) {
 }
 
 export function printReport(displayPath, report, { label } = {}) {
-	logger.log(buildHeading(displayPath, label));
-	logger.log('');
-	for (const line of reportLines(report)) {
-		logger.log(formatLine(line));
-	}
-	logger.log('');
+	const lines = reportLines(report).map((line) => formatLine(line));
+	logger.log([buildHeading(displayPath, label), '', ...lines, ''].join('\n'));
 }
 
 export function summarizeReport(report) {
@@ -121,10 +123,6 @@ function formatSummary(report, isFailure) {
 	return formatPassSummary(counts);
 }
 
-export function identityReplacer(_key, value) {
-	return value;
-}
-
 export function reportToSections(report) {
 	return reportLines(report).map(({ header, status }) => ({
 		header,
@@ -157,7 +155,7 @@ export function runCheck({ path, parsedLanguages, strict, overrides = EMPTY_OVER
 	const failed = reportIsFailing(report, strict);
 	if (json) {
 		const preset = overrides.preset ?? DEFAULT_PRESET;
-		logger.log(JSON.stringify(buildCheckJson({ path, report, failed, preset }), identityReplacer, 2));
+		printJson(buildCheckJson({ path, report, failed, preset }));
 	}
 	else {
 		printReport(path, report);

@@ -1,10 +1,10 @@
 import { existsSync, statSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import { discoverEditorConfigs } from './discover.js';
 import { classify, crossFileIssues, parentConfigs } from './cascade.js';
 import { DEFAULT_PRESET, EMPTY_OVERRIDES, resolveLanguageNames } from './templates/index.js';
 import {
-	identityReplacer,
+	printJson,
 	printReport,
 	reportIsFailing,
 	reportToSections,
@@ -28,8 +28,12 @@ function resolveStartDir(rawPath) {
 	return dir;
 }
 
+// The walk only returns paths below startDir, so the prefix can be cut off. This runs for every warning.
 function displayPath(absPath, startDir) {
-	return relative(startDir, absPath);
+	if (startDir.endsWith(sep)) {
+		return absPath.slice(startDir.length);
+	}
+	return absPath.slice(startDir.length + sep.length);
 }
 
 function formatChildRoot(where) {
@@ -96,12 +100,8 @@ function printCrossFileBlock(issues, startDir) {
 	if (issues.length === 0) {
 		return;
 	}
-	logger.log('Cross-file warnings');
-	logger.log('');
-	for (const issue of issues) {
-		logger.log(formatCrossFileIssue(issue, startDir));
-	}
-	logger.log('');
+	const lines = issues.map((issue) => formatCrossFileIssue(issue, startDir));
+	logger.log(['Cross-file warnings', '', ...lines, ''].join('\n'));
 }
 
 function processTree({ tree, parsedLanguages, overrides, startDir, json }) {
@@ -167,20 +167,16 @@ function buildRecursiveJson({ allEntries, allCrossIssues, strict, startDir, pres
 	};
 }
 
-function emitJson(payload) {
-	logger.log(JSON.stringify(payload, identityReplacer, 2));
-}
-
 function reportRecursiveJson(payload) {
 	const json = buildRecursiveJson(payload);
-	emitJson(json);
+	printJson(json);
 	if (!json.ok) {
 		process.exitCode = 1;
 	}
 }
 
 function emitEmptyRecursiveJson({ startDir, preset, skippedDirs }) {
-	emitJson({
+	printJson({
 		mode: 'check',
 		recursive: true,
 		startDir,
