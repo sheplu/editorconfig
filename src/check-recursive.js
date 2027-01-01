@@ -4,14 +4,13 @@ import { discoverEditorConfigs } from './discover.js';
 import { classify, crossFileIssues } from './cascade.js';
 import { DEFAULT_PRESET, EMPTY_OVERRIDES, resolveLanguageNames } from './templates/index.js';
 import {
-	compareEditorConfigForRole,
 	identityReplacer,
-	NO_LANGUAGE_FILTER,
 	printReport,
 	reportIsFailing,
 	reportToSections,
 	summarizeReport,
 } from './check.js';
+import { compareEditorConfigForRole, NO_LANGUAGE_FILTER } from './compare.js';
 import { logger } from './utils/logger.js';
 import { directoryNoun, formatGlobalSummary } from './recursive-summary.js';
 

@@ -1,6 +1,7 @@
 import { DEFAULT_PRESET, EMPTY_OVERRIDES, resolvePreset } from '../templates/index.js';
 import { loadCustomTemplate } from '../templates/custom-template.js';
-import { NO_LANGUAGE_FILTER, runCheck } from '../check.js';
+import { runCheck } from '../check.js';
+import { NO_LANGUAGE_FILTER } from '../compare.js';
 import { runCheckRecursive } from '../check-recursive.js';
 import { logger } from '../utils/logger.js';
 import { NOT_PROVIDED, parseLanguages } from './options.js';

@@ -153,6 +153,7 @@ Beyond per-section bodies, `check` also enforces:
 - **Syntax**: lines that are neither a comment, a `[header]`, nor a `key = value` pair fail the check (regardless of `--strict`) and are reported with their line number. `--strict` additionally fails on unknown-but-well-formed section headers.
 - **Section order**: `[*]` must come before the language sections. EditorConfig gives later matching sections precedence, so a base section declared after `[*.md]` would silently override the markdown settings.
 - **Root precedence**: the last `root` declaration in the preamble wins (`root = true` followed by `root = false` is *not* a root file).
+- **Structure**: a section declared twice, a setting above the first section, or more than one `root` line fails the check, because `fix` would change it. In `--recursive` mode this applies to root files only.
 - **Value casing**: values of the standard keys (`indent_style`, `indent_size`, `end_of_line`, `charset`, `trim_trailing_whitespace`, `insert_final_newline`) are compared case-insensitively, like the EditorConfig core parsers read them — `indent_style = TAB` matches `tab`.
 
 ### `fix`
