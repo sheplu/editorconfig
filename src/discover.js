@@ -42,16 +42,16 @@ function pointsToFile(path) {
 	}
 }
 
-function isEditorConfig(entry, full) {
+function isEditorConfig(entry, dir) {
 	if (entry.name !== EDITORCONFIG_NAME) {
 		return false;
 	}
-	return entry.isFile() || (entry.isSymbolicLink() && pointsToFile(full));
+	return entry.isFile() || (entry.isSymbolicLink() && pointsToFile(join(dir, entry.name)));
 }
 
 // Symlinked directories are never followed: they can form loops.
-function classifyEntry(entry, full) {
-	if (isEditorConfig(entry, full)) {
+function classifyEntry(entry, dir) {
+	if (isEditorConfig(entry, dir)) {
 		return 'collect';
 	}
 	if (entry.isDirectory() && !IGNORED_DIRS.has(entry.name)) {
@@ -62,13 +62,13 @@ function classifyEntry(entry, full) {
 
 function processDir({ dir, stack, found, context }) {
 	for (const entry of readDir(dir, context)) {
-		const full = join(dir, entry.name);
-		const action = classifyEntry(entry, full);
+		// Most entries are ordinary files: only build the paths that are needed.
+		const action = classifyEntry(entry, dir);
 		if (action === 'descend') {
-			stack.push(full);
+			stack.push(join(dir, entry.name));
 		}
 		else if (action === 'collect') {
-			found.push(full);
+			found.push(join(dir, entry.name));
 		}
 	}
 }
