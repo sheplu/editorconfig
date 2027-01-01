@@ -1,4 +1,4 @@
-import { pluralize, reportIsFailing, summarizeReport } from './check.js';
+import { pluralize, reportIsFailing, summarizeReport } from './report.js';
 
 function aggregateCounts(entries, strict) {
 	const totals = { unknown: 0, filesFailed: 0 };

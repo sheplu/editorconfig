@@ -4,12 +4,12 @@ import { discoverEditorConfigs } from './discover.js';
 import { classify, crossFileIssues, parentConfigs } from './cascade.js';
 import { DEFAULT_PRESET, EMPTY_OVERRIDES, parseSections, resolveLanguageNames } from './templates/index.js';
 import {
+	formatReport,
 	jsonSummary,
-	printJson,
-	printReport,
 	reportIsFailing,
 	reportToSections,
-} from './check.js';
+	toJson,
+} from './report.js';
 import { compareEditorConfigForRole, NO_LANGUAGE_FILTER } from './compare.js';
 import { isPermissionError } from './utils/errors.js';
 import { logger } from './utils/logger.js';
@@ -108,7 +108,7 @@ function collectCrossIssues(rootEntry, childEntries) {
 
 function printFileBlock(entry, startDir) {
 	const label = `[${entry.role}]`;
-	printReport(displayPath(entry.path, startDir), entry.report, { label });
+	logger.log(formatReport(displayPath(entry.path, startDir), entry.report, { label }));
 }
 
 function printCrossFileBlock(issues, startDir) {
@@ -184,14 +184,14 @@ function buildRecursiveJson({ allEntries, allCrossIssues, strict, startDir, pres
 
 function reportRecursiveJson(payload) {
 	const json = buildRecursiveJson(payload);
-	printJson(json);
+	logger.log(toJson(json));
 	if (!json.ok) {
 		process.exitCode = 1;
 	}
 }
 
 function emitEmptyRecursiveJson({ startDir, preset, skippedDirs }) {
-	printJson({
+	logger.log(toJson({
 		mode: 'check',
 		recursive: true,
 		startDir,
@@ -200,7 +200,7 @@ function emitEmptyRecursiveJson({ startDir, preset, skippedDirs }) {
 		files: [],
 		crossFileIssues: [],
 		skippedDirs: skippedDirs.map((dir) => displayPath(dir, startDir)),
-	});
+	}));
 }
 
 function reportEmpty({ startDir, json, preset, skippedDirs }) {
