@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
+export const cliEntry = fileURLToPath(new URL('../../bin.js', import.meta.url));
 
-export function runCli(args, { cwd, entry = cliEntry } = {}) {
-	return spawnSync(process.execPath, [entry, ...args], {
+export function runCli(args, { cwd, entry = cliEntry, nodeFlags = [] } = {}) {
+	return spawnSync(process.execPath, [...nodeFlags, entry, ...args], {
 		cwd,
 		encoding: 'utf8',
 		maxBuffer: Infinity,
@@ -34,8 +34,8 @@ export function useWorkspace() {
 
 	return {
 		state,
-		runCli(args, options = {}) {
-			return runCli(args, { cwd: state.workdir, entry: options.entry });
+		runCli(args, { entry, nodeFlags } = {}) {
+			return runCli(args, { cwd: state.workdir, entry, nodeFlags });
 		},
 		writeFile(relPath, contents) {
 			const full = join(state.workdir, relPath);

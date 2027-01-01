@@ -4,6 +4,7 @@
 	"description": "CLI to generate and validate a consistent .editorconfig across your projects",
 	"main": "index.js",
 	"files": [
+		"bin.js",
 		"index.js",
 		"src/"
 	],
@@ -18,7 +19,7 @@
 		"test:smoke": "node --test 'test/smoke/*.test.js'"
 	},
 	"bin": {
-		"editorconfig": "index.js"
+		"editorconfig": "bin.js"
 	},
 	"publishConfig": {
 		"allow-directory": "all"
