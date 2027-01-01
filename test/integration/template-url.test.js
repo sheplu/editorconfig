@@ -36,6 +36,6 @@ describe('--template URL — connection refused', () => {
 			'--template=https://127.0.0.1:1/nope',
 		]);
 		assert.notEqual(result.status, 0);
-		assert.match(result.stderr, /failed to fetch/u);
+		assert.match(result.stderr, /failed to fetch .+: fetch failed \(.+\)/u);
 	});
 });

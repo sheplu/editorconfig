@@ -102,6 +102,14 @@ export async function performFetch(initialUrl, signal) {
 	throw new Error(`failed to fetch '${initialUrl}': too many redirects (max ${MAX_REDIRECTS})`);
 }
 
+// Node only says 'fetch failed' and keeps the real reason in `cause`. When several addresses fail, `cause` has a code but no message.
+function describeReason({ message, cause }) {
+	if (!cause) {
+		return message;
+	}
+	return `${message} (${cause.message || cause.code || cause})`;
+}
+
 export function describeFetchError(url, error) {
 	if (error.name === 'AbortError') {
 		return new Error(`failed to fetch '${url}': request timed out after ${TIMEOUT_MS / MS_PER_SECOND}s`);
@@ -109,7 +117,7 @@ export function describeFetchError(url, error) {
 	if (/^failed to fetch |^template body /u.test(error.message)) {
 		return error;
 	}
-	return new Error(`failed to fetch '${url}': ${error.message}`);
+	return new Error(`failed to fetch '${url}': ${describeReason(error)}`);
 }
 
 export async function fetchTemplate(url) {
