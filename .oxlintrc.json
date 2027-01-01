@@ -14,8 +14,8 @@
     "restriction": "error"
   },
   "rules": {
-    "func-style": "off",
-    "sort-imports": "off",
+    "func-style": ["error", "declaration"],
+    "sort-imports": ["error", { "ignoreCase": true, "ignoreDeclarationSort": true }],
     "sort-keys": "off",
     "no-async-await": "off",
     "one-var": ["error", "never"],
