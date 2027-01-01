@@ -45,7 +45,7 @@ async function promptLanguages(output) {
 	return resolvePromptAnswer(answer);
 }
 
-function resolveLanguages(parsedLanguages, output) {
+export function resolveLanguages(parsedLanguages, output) {
 	if (parsedLanguages !== NOT_PROVIDED) {
 		return Promise.resolve(parsedLanguages);
 	}
@@ -55,7 +55,7 @@ function resolveLanguages(parsedLanguages, output) {
 	return Promise.resolve([]);
 }
 
-function reportCancelled(path) {
+export function reportCancelled(path) {
 	logger.error(`Cancelled: \`${path}\` was not modified.`);
 	process.exitCode = 1;
 }
@@ -63,31 +63,33 @@ function reportCancelled(path) {
 function applyOverwriteAnswer({ answer, path, languages, overrides }) {
 	if (answer === CANCELLED) {
 		reportCancelled(path);
-		return;
+		return false;
 	}
 	if (isYes(answer)) {
 		createEditorConfig(path, languages, overrides);
-		return;
+		return true;
 	}
 	logger.log(`Skipped: \`${path}\` was not modified.`);
+	return false;
 }
 
 async function handleExistingTarget(path, languages, overrides) {
 	if (!process.stdin.isTTY) {
 		logger.error(`\`${path}\` already exists. Use --overwrite to replace it.`);
 		process.exitCode = 1;
-		return;
+		return false;
 	}
 	const answer = await ask(`\`${path}\` already exists. Overwrite? [y/N] `);
-	applyOverwriteAnswer({ answer, path, languages, overrides });
+	return applyOverwriteAnswer({ answer, path, languages, overrides });
 }
 
-async function writeTarget({ path, overwrite, languages, overrides }) {
+// Resolves to true when the file was written.
+export async function writeTarget({ path, overwrite, languages, overrides }) {
 	if (!existsSync(path) || overwrite) {
 		createEditorConfig(path, languages, overrides);
-		return;
+		return true;
 	}
-	await handleExistingTarget(path, languages, overrides);
+	return await handleExistingTarget(path, languages, overrides);
 }
 
 function promptOutput(dryRun) {

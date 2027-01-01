@@ -5,6 +5,7 @@ import { runCheckRecursive } from '../check-recursive.js';
 import { logger } from '../utils/logger.js';
 import { NOT_PROVIDED, parseLanguages } from './options.js';
 import { runFix } from './fix-flow.js';
+import { runInit } from './init-flow.js';
 import { runWrite } from './write-flow.js';
 
 const OVERRIDES_FAILED = Symbol('overrides-failed');
@@ -117,6 +118,23 @@ async function handleWrite({ path, overwrite, dryRun, languages, strict, overrid
 	await dispatchWrite({ path, overwrite, dryRun, languages, overrides });
 }
 
+async function dispatchInit({ path, overwrite, languages, overrides }) {
+	try {
+		await runInit({ path, overwrite, parsedLanguages: languages, overrides });
+	}
+	catch (error) {
+		logger.error(error.message);
+		process.exitCode = 1;
+	}
+}
+
+async function handleInit({ path, overwrite, dryRun, languages, strict, overrides, recursive, json }) {
+	if (rejectUnsupportedFlags('init', { recursive, strict, json, dryRun })) {
+		return;
+	}
+	await dispatchInit({ path, overwrite, languages, overrides });
+}
+
 async function dispatchFix({ path, overwrite, languages, overrides }) {
 	try {
 		await runFix({ path, overwrite, parsedLanguages: languages, overrides });
@@ -139,9 +157,21 @@ function reportInvalidCommand() {
 	process.exitCode = 1;
 }
 
+function rejectInitTemplate({ mode, template }) {
+	if (mode !== 'init' || typeof template !== 'string') {
+		return false;
+	}
+	logger.error('--template is not supported with --mode=init');
+	process.exitCode = 1;
+	return true;
+}
+
 function runCommand({ mode, path, overwrite, dryRun, languages, strict, overrides, recursive, json }) {
 	if (mode === 'write') {
 		return handleWrite({ path, overwrite, dryRun, languages, strict, overrides, recursive, json });
+	}
+	if (mode === 'init') {
+		return handleInit({ path, overwrite, dryRun, languages, strict, overrides, recursive, json });
 	}
 	if (mode === 'check') {
 		return handleCheck({ path, dryRun, languages, strict, overrides, recursive, json });
@@ -153,6 +183,9 @@ function runCommand({ mode, path, overwrite, dryRun, languages, strict, override
 }
 
 export async function dispatchValues(values) {
+	if (rejectInitTemplate(values)) {
+		return;
+	}
 	const preset = resolvePresetName(values.preset);
 	if (preset === PRESET_FAILED) {
 		return;

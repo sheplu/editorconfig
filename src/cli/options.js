@@ -56,14 +56,15 @@ export function printHelp() {
 	logger.log(`Usage: editorconfig --mode=<command> [--path=<path>] [--languages=<list>] [--preset=<name>] [--template=<path|url>] [--recursive] [--json] [--dry-run]
 
 Commands:
+  init     Ask for the main settings and create a custom .editorconfig file
   write    Create a .editorconfig file with the selected language sections
   check    Validate per-section against the canonical templates
   fix      Show differences and interactively apply fixes
 
 Options:
-  -m, --mode       Command to run (write | check | fix)
+  -m, --mode       Command to run (init | write | check | fix)
   -p, --path       Path to the .editorconfig file, or start directory when used with --recursive (default: .editorconfig / cwd)
-  -l, --languages  Comma-separated language sections (write: which to emit; check: required set; recursive: enforced on root only)
+  -l, --languages  Comma-separated language sections (init, write: which to emit; check: required set; recursive: enforced on root only)
   -o, --overwrite  Overwrite an existing .editorconfig without confirmation
       --dry-run    Print the content that would be written, without creating or changing any file (write only)
   -s, --strict     Treat unknown section headers as failures (check only)
@@ -79,6 +80,7 @@ Aliases:   ${formatAliasList()}
 Presets:   ${AVAILABLE_PRESETS.join(', ')}
 
 Examples:
+  editorconfig --mode=init                       # answer a few questions to create a custom file
   editorconfig --mode=write --languages=js,md
   editorconfig --mode=write --preset=minimal     # trimmed template (universal keys only)
   editorconfig --mode=write                       # interactive in TTY, base only otherwise
