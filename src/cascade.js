@@ -80,6 +80,16 @@ function buildSectionMap(parsed) {
 	return map;
 }
 
+// The root is compared with every child: index it once. The entry goes away together with the parsed file.
+const sectionMaps = new WeakMap();
+
+function sectionMapOf(parsed) {
+	if (!sectionMaps.has(parsed)) {
+		sectionMaps.set(parsed, buildSectionMap(parsed));
+	}
+	return sectionMaps.get(parsed);
+}
+
 function diffKey({ childPath, header, key, childValue, rootValue }) {
 	if (rootValue === childValue) {
 		return {
@@ -131,7 +141,7 @@ function neededCheck({ rootParsed, parents, childParsed }) {
 
 function collectKeyIssues({ rootParsed, parents, childParsed, childPath }) {
 	const isNeeded = neededCheck({ rootParsed, parents, childParsed });
-	const rootSections = buildSectionMap(rootParsed);
+	const rootSections = sectionMapOf(rootParsed);
 	const childSections = buildSectionMap(childParsed);
 	const issues = [];
 	for (const [header, childBody] of childSections) {
