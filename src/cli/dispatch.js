@@ -5,7 +5,7 @@ import { NO_LANGUAGE_FILTER } from '../compare.js';
 import { runCheckRecursive } from '../check-recursive.js';
 import { logger } from '../utils/logger.js';
 import { NOT_PROVIDED, parseLanguages } from './options.js';
-import { runFix } from './fix-flow.js';
+import { runFixCommand } from './fix-flow.js';
 import { runInit } from './init-flow.js';
 import { runWrite } from './write-flow.js';
 
@@ -138,7 +138,7 @@ async function handleInit({ path, overwrite, dryRun, languages, strict, override
 
 async function dispatchFix({ path, overwrite, languages, overrides }) {
 	try {
-		await runFix({ path, overwrite, parsedLanguages: languages, overrides });
+		await runFixCommand({ path, overwrite, parsedLanguages: languages, overrides });
 	}
 	catch (error) {
 		logger.error(error.message);

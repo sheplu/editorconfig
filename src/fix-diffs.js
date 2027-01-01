@@ -7,15 +7,15 @@ import {
 	isCommentLine,
 	languageToHeader,
 	resolveLanguageNames,
-} from '../templates/index.js';
+} from './templates/index.js';
 import {
 	duplicatedHeaders,
 	pairFromLine,
 	rootDeclarations,
 	strayPreambleLines,
 	supersededRoots,
-} from '../structure.js';
-import { NOT_PROVIDED } from './options.js';
+} from './structure.js';
+import { NOT_PROVIDED } from './cli/options.js';
 
 // In file order, because later sections take precedence. For a duplicated section, the last copy is the one that counts.
 export function detectLanguages(parsed) {

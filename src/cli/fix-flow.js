@@ -1,24 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
-import {
-	BASE_SECTION_HEADER,
-	fromFirstHeader,
-	isCommentLine,
-	joinSections,
-	languageToHeader,
-	parseSections,
-	stripInvalidLines,
-	templateSectionText,
-} from '../templates/index.js';
+import { readFileSync } from 'node:fs';
 import { logger } from '../utils/logger.js';
-import { writeFileAtomic } from '../utils/atomic-write.js';
+import { applyFix, planFix } from '../fix.js';
 import { ask, CANCELLED, isYes } from './prompt.js';
-import {
-	buildSectionDiffs,
-	hasChanges,
-	resolveTargetLanguages,
-} from './fix-diffs.js';
-
-export { buildSectionDiffs, detectLanguages, hasChanges } from './fix-diffs.js';
 
 function formatKeyDiff(keys) {
 	const lines = [];
@@ -121,77 +104,6 @@ function confirmFix() {
 	return ask('Apply these changes? [y/N] ');
 }
 
-function buildFixDiffs(path, parsedLanguages, overrides) {
-	const text = readFileSync(path, 'utf8');
-	const parsed = parseSections(text);
-	const targetLanguages = resolveTargetLanguages(parsed, parsedLanguages);
-	const diffs = buildSectionDiffs(parsed, targetLanguages, overrides);
-	return { text, parsed, targetLanguages, diffs };
-}
-
-function preservedPreambleBlock(preambleLines) {
-	const comments = preambleLines.filter((line) => isCommentLine(line));
-	return [...comments, 'root = true'].join('\n');
-}
-
-function sectionBlock({ header, language, diffsByHeader, rawBlocks, overrides }) {
-	const diff = diffsByHeader.get(header);
-	if (diff && diff.bodyMatches && rawBlocks.has(header)) {
-		// The body already matches: keep the user's raw section (with its comments), dropping only invalid lines.
-		return stripInvalidLines(rawBlocks.get(header));
-	}
-	return fromFirstHeader(templateSectionText(language, overrides));
-}
-
-function countMatches(text, pattern) {
-	const matches = text.match(pattern);
-	if (matches === null) {
-		return 0;
-	}
-	return matches.length;
-}
-
-// The rewrite must not silently change the file's line endings: the dominant ending of the original wins.
-export function dominantLineEnding(text) {
-	const crlf = countMatches(text, /\r\n/gu);
-	const lf = countMatches(text, /(?<!\r)\n/gu);
-	if (crlf > lf) {
-		return '\r\n';
-	}
-	return '\n';
-}
-
-export function composeFixedContent({ parsed, diffs, targetLanguages, overrides, lineEnding = '\n' }) {
-	const { rawBlocks } = parsed;
-	const diffsByHeader = new Map(diffs.map((diff) => [diff.header, diff]));
-	const blocks = [
-		preservedPreambleBlock(parsed.preamble),
-		sectionBlock({ header: BASE_SECTION_HEADER, language: 'base', diffsByHeader, rawBlocks, overrides }),
-		...targetLanguages.map((name) => sectionBlock({
-			header: languageToHeader(name),
-			language: name,
-			diffsByHeader,
-			rawBlocks,
-			overrides,
-		})),
-	];
-	const content = joinSections(blocks);
-	if (lineEnding === '\n') {
-		return content;
-	}
-	return content.replaceAll('\n', lineEnding);
-}
-
-function writeFixed(path, fix, overrides) {
-	writeFileAtomic(path, composeFixedContent({
-		parsed: fix.parsed,
-		diffs: fix.diffs,
-		targetLanguages: fix.targetLanguages,
-		overrides,
-		lineEnding: dominantLineEnding(fix.text),
-	}));
-}
-
 function requireConfirmation() {
 	if (process.stdin.isTTY) {
 		return true;
@@ -210,60 +122,46 @@ function fileChangedSince(path, text) {
 	}
 }
 
-function writeConfirmed(path, fix, overrides) {
-	if (fileChangedSince(path, fix.text)) {
-		logger.error(`'${path}' changed while waiting for confirmation; no changes were applied. Re-run fix.`);
+function writeConfirmed(fix) {
+	if (fileChangedSince(fix.path, fix.text)) {
+		logger.error(`'${fix.path}' changed while waiting for confirmation; no changes were applied. Re-run fix.`);
 		process.exitCode = 1;
 		return;
 	}
-	writeFixed(path, fix, overrides);
+	applyFix(fix);
 }
 
-function applyFixAnswer({ answer, path, fix, overrides }) {
+function applyFixAnswer(answer, fix) {
 	if (answer === CANCELLED) {
-		logger.error(`Cancelled: \`${path}\` was not modified.`);
+		logger.error(`Cancelled: \`${fix.path}\` was not modified.`);
 		process.exitCode = 1;
 		return;
 	}
 	if (!isYes(answer)) {
-		logger.log(`Skipped: \`${path}\` was not modified.`);
+		logger.log(`Skipped: \`${fix.path}\` was not modified.`);
 		return;
 	}
-	writeConfirmed(path, fix, overrides);
+	writeConfirmed(fix);
 }
 
-async function confirmAndWrite(path, fix, overrides) {
+async function confirmAndWrite(fix) {
 	if (!requireConfirmation()) {
 		return;
 	}
 	const answer = await confirmFix();
-	applyFixAnswer({ answer, path, fix, overrides });
+	applyFixAnswer(answer, fix);
 }
 
-function reportDiffs(diffs, path) {
-	if (!hasChanges(diffs)) {
+export async function runFixCommand({ path, overwrite, parsedLanguages, overrides }) {
+	const fix = planFix({ path, parsedLanguages, overrides });
+	if (!fix.needsFix) {
 		logger.log('Nothing to fix.');
-		return false;
-	}
-	logger.log(formatDiff(diffs, path));
-	return true;
-}
-
-export async function runFix({ path, overwrite, parsedLanguages, overrides }) {
-	if (!existsSync(path)) {
-		throw new Error(`'${path}' does not exist. Use --mode=write to create it.`);
-	}
-
-	const fix = buildFixDiffs(path, parsedLanguages, overrides);
-
-	if (!reportDiffs(fix.diffs, path)) {
 		return;
 	}
-
+	logger.log(formatDiff(fix.diffs, path));
 	if (overwrite) {
-		writeFixed(path, fix, overrides);
+		applyFix(fix);
 		return;
 	}
-
-	await confirmAndWrite(path, fix, overrides);
+	await confirmAndWrite(fix);
 }

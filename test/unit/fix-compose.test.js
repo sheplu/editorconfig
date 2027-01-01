@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSectionDiffs, composeFixedContent, dominantLineEnding, formatDiff } from '../../src/cli/fix-flow.js';
+import { formatDiff } from '../../src/cli/fix-flow.js';
+import { composeFixedContent, dominantLineEnding } from '../../src/fix.js';
+import { buildSectionDiffs } from '../../src/fix-diffs.js';
 import { composeEditorConfig, EMPTY_OVERRIDES, parseSections } from '../../src/templates/index.js';
 import {
 	BUILTIN_BASE_BODY,
