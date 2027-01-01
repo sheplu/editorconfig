@@ -61,6 +61,25 @@ This will:
 
 ## Current Features
 
+### `init`
+
+```bash
+npx @sheplu/editorconfig --mode=init
+```
+
+Asks for the indentation (tabs or spaces), the indent size, the charset and the languages, then creates a custom `.editorconfig`. Press Enter to keep the default shown in brackets. Pass `--languages` to skip the language question, and `--preset=minimal` to start from the smaller template.
+
+- The indentation applies to `[*]` and JavaScript. The other languages keep their own conventions, such as tabs for Go and spaces for YAML.
+- An existing file is only replaced after confirmation, or with `--overwrite`.
+- It needs an interactive terminal. In CI, use `--mode=write`.
+
+`check` and `fix` compare with the built-in defaults, so they reject custom settings. To use them, save a copy of the file as your template:
+
+```bash
+cp .editorconfig team.editorconfig
+npx @sheplu/editorconfig --mode=check --template=team.editorconfig
+```
+
 ### `write`
 
 ```bash

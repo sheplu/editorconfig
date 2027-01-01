@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { options, printHelp } from '../../src/cli/options.js';
 import { logger } from '../../src/utils/logger.js';
 
-const SUPPORTED_COMMANDS = ['write', 'check'];
+const SUPPORTED_COMMANDS = ['init', 'write', 'check', 'fix'];
 
 function captureHelp() {
 	const original = logger.log;
