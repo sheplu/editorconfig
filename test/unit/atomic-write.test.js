@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import {
+import { syncBuiltinESMExports } from 'node:module';
+import fs, {
 	chmodSync,
 	existsSync,
 	lstatSync,
@@ -141,6 +142,37 @@ describe('writeFileAtomic — write-protected target', () => {
 		assert.equal(readFileSync(state.target, 'utf8'), 'locked content\n');
 		assert.deepEqual(readdirSync(state.workdir), ['.editorconfig'], 'no temp file may remain');
 	});
+});
+
+function withoutHardLinks() {
+	mock.method(fs, 'linkSync', () => {
+		throw Object.assign(new Error('EPERM: operation not permitted, link'), { code: 'EPERM' });
+	});
+	syncBuiltinESMExports();
+}
+
+describe('writeFileAtomic — createOnly', () => {
+	afterEach(() => {
+		mock.restoreAll();
+		syncBuiltinESMExports();
+	});
+
+	for (const [name, prepare] of [['with hard links', () => false], ['without hard links', withoutHardLinks]]) {
+		it(`creates a missing file ${name}`, () => {
+			prepare();
+			writeFileAtomic(state.target, 'new\n', { createOnly: true });
+			assert.equal(readFileSync(state.target, 'utf8'), 'new\n');
+			assert.deepEqual(readdirSync(state.workdir), ['.editorconfig'], 'no temp file may remain');
+		});
+
+		it(`never replaces an existing file ${name}`, () => {
+			prepare();
+			writeFileSync(state.target, 'original\n', 'utf8');
+			assert.throws(() => writeFileAtomic(state.target, 'new\n', { createOnly: true }), { code: 'EEXIST' });
+			assert.equal(readFileSync(state.target, 'utf8'), 'original\n');
+			assert.deepEqual(readdirSync(state.workdir), ['.editorconfig'], 'no temp file may remain');
+		});
+	}
 });
 
 const GENERATED_SUFFIX = `12345-${randomUUID()}`;
