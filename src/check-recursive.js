@@ -78,15 +78,11 @@ function buildFileEntries(tree, parsedLanguages, overrides) {
 }
 
 function collectCrossIssues(rootEntry, childEntries) {
-	const issues = [];
-	for (const child of childEntries) {
-		issues.push(...crossFileIssues({
-			rootParsed: rootEntry.report.parsed,
-			childParsed: child.report.parsed,
-			childPath: child.path,
-		}));
-	}
-	return issues;
+	return childEntries.flatMap((child) => crossFileIssues({
+		rootParsed: rootEntry.report.parsed,
+		childParsed: child.report.parsed,
+		childPath: child.path,
+	}));
 }
 
 function printFileBlock(entry, startDir) {
@@ -119,14 +115,12 @@ function processTree({ tree, parsedLanguages, overrides, startDir, json }) {
 }
 
 function gatherAll({ trees, parsedLanguages, overrides, startDir, json }) {
-	const allEntries = [];
-	const allCrossIssues = [];
-	for (const tree of trees) {
-		const { entries, crossIssues } = processTree({ tree, parsedLanguages, overrides, startDir, json });
-		allEntries.push(...entries);
-		allCrossIssues.push(...crossIssues);
-	}
-	return { allEntries, allCrossIssues };
+	const results = trees.map((tree) => processTree({ tree, parsedLanguages, overrides, startDir, json }));
+	// Not push(...items): a large repo would exceed the limit on call arguments.
+	return {
+		allEntries: results.flatMap(({ entries }) => entries),
+		allCrossIssues: results.flatMap(({ crossIssues }) => crossIssues),
+	};
 }
 
 function reportAndExit({ allEntries, allCrossIssues, strict, startDir, skippedDirs }) {
