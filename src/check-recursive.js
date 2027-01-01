@@ -1,7 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { discoverEditorConfigs } from './discover.js';
-import { classify, crossFileIssues } from './cascade.js';
+import { classify, crossFileIssues, parentConfigs } from './cascade.js';
 import { DEFAULT_PRESET, EMPTY_OVERRIDES, resolveLanguageNames } from './templates/index.js';
 import {
 	identityReplacer,
@@ -77,8 +77,11 @@ function buildFileEntries(tree, parsedLanguages, overrides) {
 }
 
 function collectCrossIssues(rootEntry, childEntries) {
+	const rootDir = dirname(rootEntry.path);
+	const parsedByDir = new Map(childEntries.map(({ path, report }) => [dirname(path), report.parsed]));
 	return childEntries.flatMap((child) => crossFileIssues({
 		rootParsed: rootEntry.report.parsed,
+		parents: parentConfigs(parsedByDir, child.path, rootDir),
 		childParsed: child.report.parsed,
 		childPath: child.path,
 	}));

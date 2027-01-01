@@ -139,6 +139,18 @@ describe('check --recursive — discovery', () => {
 	});
 });
 
+describe('check --recursive — needed settings', () => {
+	it('does not call a value redundant when a config in between changes it', () => {
+		writeFile('.editorconfig', VALID_ROOT);
+		writeFile('packages/.editorconfig', '[*]\nindent_style = space\n');
+		writeFile('packages/svc/.editorconfig', '[*]\nindent_style = tab\n');
+		const res = runCli(['--mode=check', '--recursive']);
+		assert.equal(res.status, 0, res.stderr);
+		assert.match(res.stdout, /packages\/\.editorconfig \[\*\] indent_style = space \(contradicts root/u);
+		assert.doesNotMatch(res.stdout, /redundant/u);
+	});
+});
+
 describe('check --recursive — cross-file', () => {
 	it('fails when a child declares root = true', () => {
 		writeFile('.editorconfig', VALID_ROOT);

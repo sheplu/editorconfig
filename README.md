@@ -193,7 +193,7 @@ How files are classified:
 Cross-file checks emitted on top of per-file validation:
 
 - `child-root` — a child declared `root = true` (**fail**).
-- `redundant` — a child redeclares a parent key/value verbatim (**warn**).
+- `redundant` — a child repeats a value that it already inherits, so removing it changes nothing (**warn**). Nothing is reported when a config in between, or another section that may match the same files, sets a different value.
 - `contradiction` — a child reuses the same header as its root (e.g. both `[*]`) with a different value (**warn**). Different globs like child `[*.js]` overriding root `[*]` are silent — they are legitimate per spec.
 
 Skipped during the walk: `node_modules`, `.git`, `dist`, `build`, `coverage`, `.next`, `.cache`, and symlinked directories. A symlinked `.editorconfig` file is checked like any other.
