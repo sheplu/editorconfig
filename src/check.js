@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
 	BASE_SECTION_HEADER,
 	baseSectionOutOfOrder,
@@ -266,7 +266,15 @@ export function buildCheckJson({ path, report, failed, preset = DEFAULT_PRESET }
 	};
 }
 
+function rejectDirectory(path) {
+	const stats = statSync(path, { throwIfNoEntry: false });
+	if (stats && stats.isDirectory()) {
+		throw new Error(`'${path}' is a directory; did you mean --recursive?`);
+	}
+}
+
 export function runCheck({ path, parsedLanguages, strict, overrides = EMPTY_OVERRIDES, json }) {
+	rejectDirectory(path);
 	const report = compareEditorConfig(path, parsedLanguages, overrides);
 	const failed = reportIsFailing(report, strict);
 	if (json) {

@@ -70,6 +70,15 @@ describe('check mode — file not found', () => {
 	});
 });
 
+describe('check mode — path is a directory', () => {
+	it('suggests --recursive instead of showing a raw EISDIR error', () => {
+		const result = runCli(['--mode=check', `--path=${state.workdir}`]);
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /is a directory; did you mean --recursive\?/u);
+		assert.doesNotMatch(result.stderr, /EISDIR/u);
+	});
+});
+
 describe('check mode — empty file', () => {
 	it('FAILs with "missing base section" on an empty file', () => {
 		writeFileSync(state.target, '', 'utf8');
