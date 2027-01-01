@@ -1,10 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectLanguages, buildSectionDiffs, formatDiff, hasChanges } from '../../src/cli/fix-flow.js';
+import { buildSectionDiffs, detectLanguages, formatDiff, hasChanges } from '../../src/cli/fix-flow.js';
 import { EMPTY_OVERRIDES, parseSections } from '../../src/templates/index.js';
 import {
-	BUILTIN_BASE_FILE,
 	BUILTIN_BASE_BODY,
+	BUILTIN_BASE_FILE,
 	JAVASCRIPT_SECTION,
 	PYTHON_SECTION,
 	withSection,
