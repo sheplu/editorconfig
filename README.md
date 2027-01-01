@@ -196,7 +196,7 @@ Cross-file checks emitted on top of per-file validation:
 - `redundant` — a child redeclares a parent key/value verbatim (**warn**).
 - `contradiction` — a child reuses the same header as its root (e.g. both `[*]`) with a different value (**warn**). Different globs like child `[*.js]` overriding root `[*]` are silent — they are legitimate per spec.
 
-Skipped during the walk: `node_modules`, `.git`, `dist`, `build`, `coverage`, `.next`, `.cache`, and symlinked directories (files and directories alike).
+Skipped during the walk: `node_modules`, `.git`, `dist`, `build`, `coverage`, `.next`, `.cache`, and symlinked directories. A symlinked `.editorconfig` file is checked like any other.
 
 Unreadable directories: a permission error on the **start directory** is a hard error (exit 1) — an empty result must not pass as a successful validation. Unreadable descendants are skipped with a warning on stderr, counted in the summary, and listed in the `skippedDirs` field of the `--json` payload so consumers can tell complete validation from partial coverage.
 

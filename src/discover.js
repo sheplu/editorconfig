@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { logger } from './utils/logger.js';
 
@@ -32,18 +32,30 @@ function readDir(dir, context) {
 	}
 }
 
-function classifyEntry(entry) {
-	if (entry.isSymbolicLink()) {
-		return 'skip';
+function pointsToFile(path) {
+	try {
+		return statSync(path).isFile();
 	}
-	if (entry.isDirectory()) {
-		if (IGNORED_DIRS.has(entry.name)) {
-			return 'skip';
-		}
-		return 'descend';
+	catch {
+		// A broken or circular link: editors ignore it too.
+		return false;
 	}
-	if (entry.isFile() && entry.name === EDITORCONFIG_NAME) {
+}
+
+function isEditorConfig(entry, full) {
+	if (entry.name !== EDITORCONFIG_NAME) {
+		return false;
+	}
+	return entry.isFile() || (entry.isSymbolicLink() && pointsToFile(full));
+}
+
+// Symlinked directories are never followed: they can form loops.
+function classifyEntry(entry, full) {
+	if (isEditorConfig(entry, full)) {
 		return 'collect';
+	}
+	if (entry.isDirectory() && !IGNORED_DIRS.has(entry.name)) {
+		return 'descend';
 	}
 	return 'skip';
 }
@@ -51,7 +63,7 @@ function classifyEntry(entry) {
 function processDir({ dir, stack, found, context }) {
 	for (const entry of readDir(dir, context)) {
 		const full = join(dir, entry.name);
-		const action = classifyEntry(entry);
+		const action = classifyEntry(entry, full);
 		if (action === 'descend') {
 			stack.push(full);
 		}

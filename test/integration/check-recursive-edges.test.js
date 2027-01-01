@@ -120,17 +120,24 @@ describe('check --recursive — line endings', () => {
 
 describe('check --recursive — symlinked files', () => {
 	const skip = process.platform === 'win32';
-	it('skips a symlinked .editorconfig file (matches symlinked-directory behavior)', { skip }, () => {
-		writeFile('.editorconfig', VALID_ROOT);
-		// Real file in pkg/ alongside a symlink named .editorconfig pointing at it.
-		// Today we skip ALL symlinks during discovery to keep behavior simple and loop-safe.
-		writeFile('pkg/real.editorconfig', '[*.py]\nindent_size = 2\n');
-		symlinkSync('real.editorconfig', join(state.workdir, 'pkg', '.editorconfig'), 'file');
+
+	it('uses a symlinked .editorconfig as the root', { skip }, () => {
+		writeFile('shared.editorconfig', VALID_ROOT);
+		symlinkSync('shared.editorconfig', join(state.workdir, '.editorconfig'), 'file');
+		writeFile('pkg/.editorconfig', '[*.md]\nindent_size = 4\n');
 		const res = runCli(['--mode=check', '--recursive']);
-		assert.equal(res.status, 0, res.stderr);
-		// The symlink is not picked up; only the root file is checked.
-		assert.match(res.stdout, /1 file checked/u);
-		assert.doesNotMatch(res.stdout, /pkg\/\.editorconfig/u);
+		assert.equal(res.status, 0, res.stdout);
+		assert.match(res.stdout, /2 files checked/u);
+		assert.match(res.stdout, /pkg\/\.editorconfig \[child\]/u);
+	});
+
+	it('reports a symlinked child that declares root = true', { skip }, () => {
+		writeFile('.editorconfig', VALID_ROOT);
+		mkdirSync(join(state.workdir, 'pkg'));
+		symlinkSync('../.editorconfig', join(state.workdir, 'pkg', '.editorconfig'), 'file');
+		const res = runCli(['--mode=check', '--recursive']);
+		assert.equal(res.status, 1, res.stdout);
+		assert.match(res.stdout, /child file must not declare 'root = true'/u);
 	});
 });
 
