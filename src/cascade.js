@@ -1,4 +1,5 @@
 import { dirname, sep } from 'node:path';
+import { isRedundant } from './redundancy.js';
 
 function depthOf(path) {
 	return path.split(sep).length;
@@ -52,6 +53,19 @@ export function classify(paths) {
 	return trees;
 }
 
+// The configs between the root and a child, closest last: the child inherits from each of them.
+export function parentConfigs(parsedByDir, childPath, rootDir) {
+	const parents = [];
+	let dir = dirname(dirname(childPath));
+	while (dir !== rootDir) {
+		if (parsedByDir.has(dir)) {
+			parents.unshift(parsedByDir.get(dir));
+		}
+		dir = dirname(dir);
+	}
+	return parents;
+}
+
 function buildSectionMap(parsed) {
 	const map = new Map();
 	for (const section of parsed.sections) {
@@ -88,21 +102,16 @@ function diffKey({ childPath, header, key, childValue, rootValue }) {
 	};
 }
 
-function compareChildKeys({ childPath, header, childBody, rootSections }) {
+function compareChildKeys({ childPath, header, childBody, rootSections, isNeeded }) {
 	const rootSameHeader = rootSections.get(header);
 	if (!rootSameHeader) {
 		return [];
 	}
 	const issues = [];
 	for (const [key, value] of childBody) {
-		if (rootSameHeader.has(key)) {
-			issues.push(diffKey({
-				childPath,
-				header,
-				key,
-				childValue: value,
-				rootValue: rootSameHeader.get(key),
-			}));
+		const rootValue = rootSameHeader.get(key);
+		if (rootSameHeader.has(key) && !(rootValue === value && isNeeded({ header, key, value }))) {
+			issues.push(diffKey({ childPath, header, key, childValue: value, rootValue }));
 		}
 	}
 	return issues;
@@ -115,21 +124,27 @@ function compareKeyIssues(left, right) {
 	return left.key.localeCompare(right.key);
 }
 
-function collectKeyIssues({ rootParsed, childParsed, childPath }) {
+function neededCheck({ rootParsed, parents, childParsed }) {
+	const inherited = [rootParsed, ...parents].flatMap((parsed) => parsed.sections);
+	return ({ header, key, value }) => !isRedundant({ inherited, childSections: childParsed.sections, header, key, value });
+}
+
+function collectKeyIssues({ rootParsed, parents, childParsed, childPath }) {
+	const isNeeded = neededCheck({ rootParsed, parents, childParsed });
 	const rootSections = buildSectionMap(rootParsed);
 	const childSections = buildSectionMap(childParsed);
 	const issues = [];
 	for (const [header, childBody] of childSections) {
-		issues.push(...compareChildKeys({ childPath, header, childBody, rootSections }));
+		issues.push(...compareChildKeys({ childPath, header, childBody, rootSections, isNeeded }));
 	}
 	return issues.toSorted(compareKeyIssues);
 }
 
-export function crossFileIssues({ rootParsed, childParsed, childPath }) {
+export function crossFileIssues({ rootParsed, parents = [], childParsed, childPath }) {
 	const issues = [];
 	if (childParsed.hasRoot) {
 		issues.push({ kind: 'child-root', severity: 'fail', file: childPath });
 	}
-	issues.push(...collectKeyIssues({ rootParsed, childParsed, childPath }));
+	issues.push(...collectKeyIssues({ rootParsed, parents, childParsed, childPath }));
 	return issues;
 }
