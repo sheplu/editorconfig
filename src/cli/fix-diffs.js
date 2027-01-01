@@ -1,5 +1,4 @@
 import {
-	AVAILABLE_LANGUAGES,
 	BASE_SECTION_HEADER,
 	baseSectionOutOfOrder,
 	compareSection,
@@ -11,29 +10,26 @@ import {
 } from '../templates/index.js';
 import { NOT_PROVIDED } from './options.js';
 
+// In file order, because later sections take precedence. For a duplicated section, the last copy is the one that counts.
 export function detectLanguages(parsed) {
-	const languages = [];
+	const languages = new Set();
 	for (const section of parsed.sections) {
 		if (section.header !== BASE_SECTION_HEADER) {
 			const language = headerToLanguage(section.header);
 			if (language) {
-				languages.push(language);
+				languages.delete(language);
+				languages.add(language);
 			}
 		}
 	}
-	return languages;
+	return [...languages];
 }
 
 function mergeLanguages(detected, parsedLanguages) {
 	if (parsedLanguages === NOT_PROVIDED) {
 		return detected;
 	}
-	const resolved = resolveLanguageNames(parsedLanguages);
-	const merged = new Set(detected);
-	for (const name of resolved) {
-		merged.add(name);
-	}
-	return AVAILABLE_LANGUAGES.filter((name) => merged.has(name));
+	return [...new Set([...detected, ...resolveLanguageNames(parsedLanguages)])];
 }
 
 export function resolveTargetLanguages(parsed, parsedLanguages) {
