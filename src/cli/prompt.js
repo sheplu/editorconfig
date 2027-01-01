@@ -21,5 +21,5 @@ export function ask(question, { input = process.stdin, output = process.stdout }
 }
 
 export function isYes(answer) {
-	return /^y(es)?$/iu.test(answer.trim());
+	return /^y(?:es)?$/iu.test(answer.trim());
 }

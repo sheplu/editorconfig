@@ -24,8 +24,7 @@ export { buildSectionDiffs, detectLanguages, hasChanges } from './fix-diffs.js';
 function formatKeyDiff(keys) {
 	const lines = [];
 	for (const { key, from, to } of keys.changed) {
-		lines.push(`    - ${key} = ${from}`);
-		lines.push(`    + ${key} = ${to}`);
+		lines.push(`    - ${key} = ${from}`, `    + ${key} = ${to}`);
 	}
 	for (const { key, value } of keys.added) {
 		lines.push(`    + ${key} = ${value}`);
@@ -104,9 +103,7 @@ function sectionNoteLines(diff) {
 function appendSectionLines(diff, lines) {
 	const glyph = STATUS_GLYPHS[diff.status];
 	const label = STATUS_LABELS[diff.status];
-	lines.push(`  ${glyph} ${diff.header} — ${label}`);
-	lines.push(...sectionNoteLines(diff));
-	lines.push('');
+	lines.push(`  ${glyph} ${diff.header} — ${label}`, ...sectionNoteLines(diff), '');
 }
 
 export function formatDiff(diffs, displayPath) {

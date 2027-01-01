@@ -238,7 +238,7 @@ describe('check --recursive — flag interactions', () => {
 		assert.equal(res.status, 0, res.stderr);
 		assert.match(res.stdout, /\bPASS\b/u);
 		assert.match(res.stdout, /⚠️\s+\[Cargo\.toml\]/u);
-		assert.match(res.stdout, /unknown header(s)? ignored/u);
+		assert.match(res.stdout, /unknown headers? ignored/u);
 	});
 
 	it('fails with --strict when a child has an unknown header', () => {
