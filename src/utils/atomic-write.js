@@ -7,6 +7,9 @@ const MAX_LINK_DEPTH = 40;
 // A crashed process never cleans up its temp file; the next write sweeps siblings older than one hour.
 const STALE_TEMP_MS = 3_600_000;
 
+// The `<pid>-<uuid>` part of a generated name. Anything else with the same prefix belongs to someone else and must be kept.
+const TEMP_SUFFIX = /^\d+-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/u;
+
 // Octal span of the permission bits: st_mode % MODE_PERMISSION_SPAN strips the file-type bits.
 // POSIX leaves chmod's treatment of the non-permission bits unspecified.
 const MODE_PERMISSION_SPAN = 0o1_0000;
@@ -53,14 +56,22 @@ function resolveTarget(path) {
 	return resolveDanglingLink(path);
 }
 
+function tempPrefixFor(target) {
+	return `.${basename(target)}.tmp-`;
+}
+
 // An unpredictable name plus exclusive ('wx') creation means a pre-existing entry (e.g. a symlink) can never redirect the write.
 function tempPathFor(target) {
-	return join(dirname(target), `.${basename(target)}.tmp-${process.pid}-${randomUUID()}`);
+	return join(dirname(target), `${tempPrefixFor(target)}${process.pid}-${randomUUID()}`);
+}
+
+function isGeneratedTemp(entry, prefix) {
+	return entry.startsWith(prefix) && TEMP_SUFFIX.test(entry.slice(prefix.length));
 }
 
 function staleTempCandidates(dir, prefix) {
 	try {
-		return readdirSync(dir).filter((entry) => entry.startsWith(prefix));
+		return readdirSync(dir).filter((entry) => isGeneratedTemp(entry, prefix));
 	}
 	catch {
 		return [];
@@ -80,7 +91,7 @@ function removeIfStale(candidate) {
 
 function removeStaleTemps(target) {
 	const dir = dirname(target);
-	const prefix = `.${basename(target)}.tmp-`;
+	const prefix = tempPrefixFor(target);
 	for (const entry of staleTempCandidates(dir, prefix)) {
 		removeIfStale(join(dir, entry));
 	}

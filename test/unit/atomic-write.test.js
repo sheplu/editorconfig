@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import {
 	chmodSync,
 	existsSync,
@@ -142,10 +143,26 @@ describe('writeFileAtomic — write-protected target', () => {
 	});
 });
 
+const GENERATED_SUFFIX = `12345-${randomUUID()}`;
+
 describe('writeFileAtomic — stale temp cleanup', () => {
+	it('keeps old files that only look like temp files', () => {
+		const names = ['backup', '12345', '12345-deadbeef', `${GENERATED_SUFFIX}.bak`, `copy-${GENERATED_SUFFIX}`];
+		const old = new Date(Date.now() - 2 * 3_600_000);
+		const lookalikes = names.map((name) => join(state.workdir, `..editorconfig.tmp-${name}`));
+		for (const path of lookalikes) {
+			writeFileSync(path, 'mine\n', 'utf8');
+			utimesSync(path, old, old);
+		}
+		writeFileAtomic(state.target, 'new\n');
+		for (const path of lookalikes) {
+			assert.equal(existsSync(path), true, `${path} must be kept`);
+		}
+	});
+
 	it('sweeps a leftover temp file from a previous crashed write', () => {
 		writeFileSync(state.target, 'original\n', 'utf8');
-		const stale = join(state.workdir, '..editorconfig.tmp-12345-deadbeef');
+		const stale = join(state.workdir, `..editorconfig.tmp-${GENERATED_SUFFIX}`);
 		writeFileSync(stale, 'leftover\n', 'utf8');
 		const old = new Date(Date.now() - 2 * 3_600_000);
 		utimesSync(stale, old, old);
@@ -156,15 +173,15 @@ describe('writeFileAtomic — stale temp cleanup', () => {
 
 	it('keeps a fresh temp file that a concurrent writer may still rename', () => {
 		writeFileSync(state.target, 'original\n', 'utf8');
-		const fresh = join(state.workdir, '..editorconfig.tmp-99999-in-flight');
+		const fresh = join(state.workdir, `..editorconfig.tmp-${GENERATED_SUFFIX}`);
 		writeFileSync(fresh, 'in flight\n', 'utf8');
 		writeFileAtomic(state.target, 'new\n');
 		assert.equal(existsSync(fresh), true, 'a fresh temp file must not be swept');
 	});
 
 	it('sweeps stale temps of the same basename but leaves other files alone', () => {
-		const stale = join(state.workdir, '..editorconfig.tmp-12345-deadbeef');
-		const other = join(state.workdir, '.otherrc.tmp-12345-deadbeef');
+		const stale = join(state.workdir, `..editorconfig.tmp-${GENERATED_SUFFIX}`);
+		const other = join(state.workdir, `.otherrc.tmp-${GENERATED_SUFFIX}`);
 		writeFileSync(stale, 'leftover\n', 'utf8');
 		writeFileSync(other, 'not mine\n', 'utf8');
 		const old = new Date(Date.now() - 2 * 3_600_000);
