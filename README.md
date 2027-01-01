@@ -288,6 +288,8 @@ Single-file shape:
 }
 ```
 
+`unknown` counts the sections that the tool doesn't know. With `--strict` they fail the check, so they are also counted in `failed`.
+
 In `--recursive` mode the payload instead carries `recursive: true`, a `files` array (each with its `role`, `summary`, and `sections`), a `crossFileIssues` array describing `child-root` / `redundant` / `contradiction` findings, and a `skippedDirs` array listing directories the walk could not read (empty on a fully readable scan). When no JSON output is requested, the human-readable report is printed exactly as before.
 
 `--json` is only meaningful for `check`; combining it with `--mode=write` is rejected with a non-zero exit.

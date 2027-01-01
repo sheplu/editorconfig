@@ -76,6 +76,27 @@ describe('check --json', () => {
 	});
 });
 
+function summaryOf(flags) {
+	writeFileSync(state.target, `${BUILTIN_BASE_FILE}\n[*.proto]\nindent_size = 2\n`, 'utf8');
+	const checked = runCli(['--mode=check', '--json', ...flags]);
+	const { ok, summary, files } = JSON.parse(checked.stdout);
+	return { ok, summary: summary ?? files[0].summary };
+}
+
+describe('check --json — unknown sections', () => {
+	it('are not failures without --strict', () => {
+		const expected = { ok: true, summary: { total: 2, matched: 1, failed: 0, unknown: 1 } };
+		assert.deepEqual(summaryOf([`--path=${state.target}`]), expected);
+		assert.deepEqual(summaryOf(['--recursive', `--path=${state.workdir}`]), expected);
+	});
+
+	it('are counted as failed with --strict', () => {
+		const expected = { ok: false, summary: { total: 2, matched: 1, failed: 1, unknown: 1 } };
+		assert.deepEqual(summaryOf(['--strict', `--path=${state.target}`]), expected);
+		assert.deepEqual(summaryOf(['--strict', '--recursive', `--path=${state.workdir}`]), expected);
+	});
+});
+
 describe('check --json — missing base with a language filter', () => {
 	it('reports a missing [*] exactly once', () => {
 		writeFileSync(state.target, '', 'utf8');
