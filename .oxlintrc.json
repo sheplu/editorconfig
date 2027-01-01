@@ -18,12 +18,9 @@
     "sort-imports": "off",
     "sort-keys": "off",
     "no-async-await": "off",
-    "one-var": "off",
-    "prefer-named-capture-group": "off",
+    "one-var": ["error", "never"],
     "unicorn/max-nested-calls": "off",
-    "unicorn/prefer-export-from": "off",
     "unicorn/prefer-number-coercion": "off",
-    "unicorn/prefer-single-call": "off",
     "unicorn/import-style": ["error", { "styles": { "node:path": { "named": true } } }],
     "no-magic-numbers": ["error", { "ignore": [-1, 0, 1, 2], "ignoreArrayIndexes": true, "enforceConst": true }]
   },

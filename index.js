@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 
 import { realpathSync } from 'node:fs';
-import { compareEditorConfig } from './src/check.js';
 import { parseCliArgs, printHelp, printVersion } from './src/cli/options.js';
 import { dispatchValues } from './src/cli/dispatch.js';
-import { runFix } from './src/cli/fix-flow.js';
-import { createEditorConfig } from './src/cli/write-flow.js';
 
-export { compareEditorConfig, createEditorConfig, runFix };
+export { compareEditorConfig } from './src/check.js';
+export { runFix } from './src/cli/fix-flow.js';
+export { createEditorConfig } from './src/cli/write-flow.js';
 
 async function main() {
 	const parsed = parseCliArgs(process.argv.slice(2));

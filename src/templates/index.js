@@ -1,42 +1,25 @@
-import { base } from './base.js';
 import {
 	DEFAULT_PRESET,
 	LANGUAGE_TEMPLATES,
 	resolvePreset,
 } from './presets.js';
 import { bodyAfterFirstHeader, bodyAfterHeader, parseSection } from './parser.js';
-import { javascript } from './javascript.js';
-import { yaml } from './yaml.js';
-import { markdown } from './markdown.js';
-import { python } from './python.js';
-import { go } from './go.js';
-import { rust } from './rust.js';
-import { terraform } from './terraform.js';
-import { json } from './json.js';
-import { toml } from './toml.js';
-import { shell } from './shell.js';
-import { makefile } from './makefile.js';
-import { dockerfile } from './dockerfile.js';
-import { html } from './html.js';
-import { css } from './css.js';
 
-export {
-	base,
-	javascript,
-	yaml,
-	markdown,
-	python,
-	go,
-	rust,
-	terraform,
-	json,
-	toml,
-	shell,
-	makefile,
-	dockerfile,
-	html,
-	css,
-};
+export { base } from './base.js';
+export { javascript } from './javascript.js';
+export { yaml } from './yaml.js';
+export { markdown } from './markdown.js';
+export { python } from './python.js';
+export { go } from './go.js';
+export { rust } from './rust.js';
+export { terraform } from './terraform.js';
+export { json } from './json.js';
+export { toml } from './toml.js';
+export { shell } from './shell.js';
+export { makefile } from './makefile.js';
+export { dockerfile } from './dockerfile.js';
+export { html } from './html.js';
+export { css } from './css.js';
 
 export {
 	AVAILABLE_PRESETS,
