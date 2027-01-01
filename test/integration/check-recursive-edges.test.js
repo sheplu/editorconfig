@@ -24,6 +24,7 @@ function runCli(args) {
 		encoding: 'utf8',
 		stdio: ['ignore', 'pipe', 'pipe'],
 		cwd: state.workdir,
+		maxBuffer: Infinity,
 	});
 }
 
@@ -48,6 +49,26 @@ function withLockedSubdir(check) {
 		chmodSync(locked, 0o755);
 	}
 }
+
+describe('check --recursive — very large repos', () => {
+	// Enough warnings to exceed the number of arguments that Node accepts in one call.
+	const CHILDREN = 150;
+	const SETTINGS = 1000;
+
+	it('reports every warning', () => {
+		const settings = Array.from({ length: SETTINGS }, (_unused, index) => `rule_${index} = 1\n`).join('');
+		writeFile('.editorconfig', `${VALID_ROOT}\n[*.cs]\n${settings}`);
+		for (let index = 0; index < CHILDREN; index += 1) {
+			writeFile(`p${index}/.editorconfig`, `[*.cs]\n${settings}`);
+		}
+		const res = runCli(['--mode=check', '--recursive', '--json']);
+		assert.equal(res.status, 0, res.stderr);
+		const payload = JSON.parse(res.stdout);
+		assert.equal(payload.ok, true);
+		assert.equal(payload.files.length, CHILDREN + 1);
+		assert.equal(payload.crossFileIssues.length, CHILDREN * SETTINGS);
+	});
+});
 
 describe('check --recursive — degenerate child files', () => {
 	it('treats an empty child .editorconfig as a no-op pass', () => {
