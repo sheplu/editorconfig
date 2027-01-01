@@ -176,4 +176,4 @@ jobs:
         run: npm ci
 
       - name: Validate the project's own .editorconfig
-        run: node index.js --mode=check
+        run: node bin.js --mode=check
