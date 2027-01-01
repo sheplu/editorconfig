@@ -140,7 +140,7 @@ async function askEverything(parsedLanguages, overrides) {
 	return { languages, customized: customizeTemplates(answers, overrides) };
 }
 
-export async function runInit({ path, overwrite, parsedLanguages, overrides }) {
+export async function run({ path, overwrite, parsedLanguages, overrides }) {
 	if (!process.stdin.isTTY) {
 		throw new Error('--mode=init asks questions, so it needs an interactive terminal. Use --mode=write instead.');
 	}

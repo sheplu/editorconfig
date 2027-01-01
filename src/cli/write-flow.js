@@ -120,7 +120,7 @@ function promptOutput(dryRun) {
 	return process.stdout;
 }
 
-export async function runWrite({ path, overwrite, dryRun, parsedLanguages, overrides }) {
+export async function run({ path, overwrite, dryRun, parsedLanguages, overrides }) {
 	const languages = await resolveLanguages(parsedLanguages, promptOutput(dryRun));
 	if (languages === CANCELLED) {
 		reportCancelled(path);

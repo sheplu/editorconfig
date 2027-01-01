@@ -152,7 +152,7 @@ async function confirmAndWrite(fix) {
 	applyFixAnswer(answer, fix);
 }
 
-export async function runFixCommand({ path, overwrite, parsedLanguages, overrides }) {
+export async function run({ path, overwrite, parsedLanguages, overrides }) {
 	const fix = planFix({ path, parsedLanguages, overrides });
 	if (!fix.needsFix) {
 		logger.log('Nothing to fix.');
