@@ -5,7 +5,11 @@ import {
 	languageToHeader,
 	parseSections,
 } from './index.js';
+import { strayPreambleLines } from '../structure.js';
 import { readTemplateText } from './template-source.js';
+
+// A web page can be a single line of any length.
+const MAX_QUOTED_LENGTH = 80;
 
 function knownHeaders() {
 	return [BASE_SECTION_HEADER, ...AVAILABLE_LANGUAGES.map((name) => languageToHeader(name))];
@@ -67,23 +71,35 @@ function buildRawSections(bodies, rawBlocks) {
 	return rawSections;
 }
 
-function formatDiagnostic(diagnostic) {
-	return `line ${diagnostic.line}: '${diagnostic.text}'`;
+function shorten(text) {
+	if (text.length <= MAX_QUOTED_LENGTH) {
+		return text;
+	}
+	return `${text.slice(0, MAX_QUOTED_LENGTH)}…`;
+}
+
+function formatLines(lines) {
+	return lines.map(({ line, text }) => `line ${line}: '${shorten(text)}'`).join('; ');
 }
 
 function rejectInvalidLines(path, diagnostics) {
-	if (diagnostics.length === 0) {
-		return;
+	if (diagnostics.length > 0) {
+		throw new Error(`custom template '${path}' has invalid lines: ${formatLines(diagnostics)}`);
 	}
-	throw new Error(
-		`custom template '${path}' has invalid lines: ${diagnostics.map((diagnostic) => formatDiagnostic(diagnostic)).join('; ')}`,
-	);
+}
+
+// Without this, a web page such as `<html lang="en">` reads as a setting, and passes as an empty template.
+function rejectStrayLines(path, lines) {
+	if (lines.length > 0) {
+		throw new Error(`custom template '${path}' has settings before the first section: ${formatLines(lines)}`);
+	}
 }
 
 export async function loadCustomTemplate(input) {
 	const text = await readTemplateText(input);
 	const parsed = parseSections(text);
 	rejectInvalidLines(input, parsed.diagnostics);
+	rejectStrayLines(input, strayPreambleLines(parsed));
 	const bodies = buildBodies(input, parsed.sections);
 	if (bodies.has('base') && !parsed.hasRoot) {
 		throw new Error(
