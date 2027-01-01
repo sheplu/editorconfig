@@ -82,7 +82,7 @@ jobs:
 
   publish:
     runs-on: ubuntu-24.04-arm
-    environment: prod
+    environment: release
     needs: ['audit', 'lint', 'test']
     permissions:
       contents: read
