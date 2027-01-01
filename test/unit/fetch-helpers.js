@@ -11,6 +11,10 @@ export function streamFrom(...byteArrays) {
 	});
 }
 
+export function streamText(text) {
+	return streamFrom(new TextEncoder().encode(text));
+}
+
 export function makeResponse({ status = 200, headers = {}, stream }) {
 	return {
 		ok: status >= 200 && status < 300,
