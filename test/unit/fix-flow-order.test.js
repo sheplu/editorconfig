@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSectionDiffs, formatDiff, hasChanges } from '../../src/cli/fix-flow.js';
+import { formatDiff } from '../../src/cli/fix-flow.js';
+import { buildSectionDiffs, hasChanges } from '../../src/fix-diffs.js';
 import { EMPTY_OVERRIDES, parseSections } from '../../src/templates/index.js';
 import {
 	BUILTIN_BASE_BODY,
