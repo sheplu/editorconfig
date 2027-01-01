@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compareEditorConfig, NO_LANGUAGE_FILTER } from '../../src/check.js';
+import { compareEditorConfig, NO_LANGUAGE_FILTER } from '../../src/compare.js';
 import { parseSection } from '../../src/templates/index.js';
 import {
 	BUILTIN_BASE_FILE,

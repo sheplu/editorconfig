@@ -4,7 +4,7 @@ import { realpathSync } from 'node:fs';
 import { parseCliArgs, printHelp, printVersion } from './src/cli/options.js';
 import { dispatchValues } from './src/cli/dispatch.js';
 
-export { compareEditorConfig } from './src/check.js';
+export { compareEditorConfig } from './src/compare.js';
 export { runFix } from './src/cli/fix-flow.js';
 export { createEditorConfig } from './src/cli/write-flow.js';
 

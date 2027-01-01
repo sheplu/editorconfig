@@ -8,6 +8,13 @@ import {
 	languageToHeader,
 	resolveLanguageNames,
 } from '../templates/index.js';
+import {
+	duplicatedHeaders,
+	pairFromLine,
+	rootDeclarations,
+	strayPreambleLines,
+	supersededRoots,
+} from '../structure.js';
 import { NOT_PROVIDED } from './options.js';
 
 // In file order, because later sections take precedence. For a duplicated section, the last copy is the one that counts.
@@ -133,33 +140,8 @@ function appendInvalidLines(diffs, parsed) {
 	diffs.push({ header: 'invalid lines', status: 'invalid', lines: diagnostics });
 }
 
-function isStrayPairLine(line) {
-	const equalsAt = line.indexOf('=');
-	if (isCommentLine(line) || equalsAt === -1) {
-		return false;
-	}
-	const key = line.slice(0, equalsAt).trim().toLowerCase();
-	return key.length > 0 && key !== 'root';
-}
-
-function pairFromLine(line) {
-	const equalsAt = line.indexOf('=');
-	if (equalsAt === -1) {
-		return { key: '', value: '' };
-	}
-	return { key: line.slice(0, equalsAt).trim().toLowerCase(), value: line.slice(equalsAt + 1).trim() };
-}
-
-// Build the removal list from the source lines: the parsed Map collapses repeated keys and would hide lines the fix removes anyway.
-function strayPreamblePairs(parsed) {
-	return (parsed.preamble ?? [])
-		.map((rawLine) => rawLine.trim())
-		.filter((line) => isStrayPairLine(line))
-		.map((line) => pairFromLine(line));
-}
-
 function appendStrayPreamble(diffs, parsed) {
-	const removed = strayPreamblePairs(parsed);
+	const removed = strayPreambleLines(parsed).map(({ text }) => pairFromLine(text));
 	if (removed.length === 0) {
 		return;
 	}
@@ -177,24 +159,13 @@ function markDuplicate(diff) {
 
 // A duplicated header must be consolidated: preserving one raw block verbatim silently picks a winner.
 // Every occurrence is regenerated into the single canonical section instead.
-function markDuplicates(diffs) {
-	const counts = new Map();
+function markDuplicates(diffs, sections) {
+	const duplicated = duplicatedHeaders(sections);
 	for (const diff of diffs) {
-		counts.set(diff.header, (counts.get(diff.header) ?? 0) + 1);
-	}
-	for (const diff of diffs) {
-		if (counts.get(diff.header) > 1 && diff.status !== 'unknown') {
+		if (duplicated.has(diff.header)) {
 			markDuplicate(diff);
 		}
 	}
-}
-
-// When hasRoot is false, every root declaration in the preamble is discarded by the
-// `root = true` rewrite. Collect them so the preview can disclose the removal.
-function preambleRootDeclarations(parsed) {
-	return (parsed.preamble ?? [])
-		.map((rawLine) => rawLine.trim())
-		.filter((line) => !isCommentLine(line) && pairFromLine(line).key === 'root');
 }
 
 function flagMissingRoot(diffs, discardedRoots) {
@@ -206,21 +177,21 @@ function flagMissingRoot(diffs, discardedRoots) {
 
 // A rewrite keeps exactly one `root = true`: with hasRoot set, every earlier declaration is superseded.
 // Disclose those earlier lines in the preview, since the rewrite removes them.
-function flagSupersededRoots(diffs, rootDeclarations) {
-	if (rootDeclarations.length < 2) {
+function flagSupersededRoots(diffs, discardedRoots) {
+	if (discardedRoots.length === 0) {
 		return;
 	}
 	const baseDiff = flagBaseDiff(diffs, 'normalizedRoot');
-	baseDiff.discardedRoots = rootDeclarations.slice(0, -1);
+	baseDiff.discardedRoots = discardedRoots;
 }
 
 function flagRootChanges(diffs, parsed) {
-	const rootDeclarations = preambleRootDeclarations(parsed);
 	if (parsed.hasRoot) {
-		flagSupersededRoots(diffs, rootDeclarations);
+		flagSupersededRoots(diffs, supersededRoots(parsed));
 		return;
 	}
-	flagMissingRoot(diffs, rootDeclarations);
+	// The `root = true` rewrite discards every declaration: list them in the preview.
+	flagMissingRoot(diffs, rootDeclarations(parsed));
 }
 
 function commentLines(block) {
@@ -247,7 +218,7 @@ export function buildSectionDiffs(parsed, targetLanguages, overrides) {
 	appendMissingSections(diffs, parsed, targetLanguages);
 	appendInvalidLines(diffs, parsed);
 	appendStrayPreamble(diffs, parsed);
-	markDuplicates(diffs);
+	markDuplicates(diffs, parsed.sections);
 	if (baseSectionOutOfOrder(parsed.sections)) {
 		flagBaseDiff(diffs, 'outOfOrder');
 	}
