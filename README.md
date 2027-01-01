@@ -86,6 +86,14 @@ You can also point at a custom path:
 npx @sheplu/editorconfig --mode=write --path=path/to/.editorconfig
 ```
 
+Pass `--dry-run` to print the content instead of writing it. No file is created or changed, even if a `.editorconfig` already exists:
+
+```bash
+npx @sheplu/editorconfig --mode=write --languages=js,md --dry-run
+```
+
+Only the content goes to stdout, so it can be redirected or piped. Without `--languages` in an interactive terminal, the language question is still asked, on stderr.
+
 Typical content (example):
 
 ```ini

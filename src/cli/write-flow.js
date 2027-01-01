@@ -33,24 +33,24 @@ export function resolvePromptAnswer(answer) {
 		.map((token) => resolveToken(token));
 }
 
-async function promptLanguages() {
+async function promptLanguages(output) {
 	const numbered = AVAILABLE_LANGUAGES
 		.map((name, index) => `  ${index + 1}. ${name}`)
 		.join('\n');
-	logger.log(`Available language sections:\n${numbered}`);
-	const answer = await ask('Languages? [comma-separated names or indices, blank=base only] ');
+	output.write(`Available language sections:\n${numbered}\n`);
+	const answer = await ask('Languages? [comma-separated names or indices, blank=base only] ', { output });
 	if (answer === CANCELLED) {
 		return CANCELLED;
 	}
 	return resolvePromptAnswer(answer);
 }
 
-function resolveLanguages(parsedLanguages) {
+function resolveLanguages(parsedLanguages, output) {
 	if (parsedLanguages !== NOT_PROVIDED) {
 		return Promise.resolve(parsedLanguages);
 	}
 	if (process.stdin.isTTY) {
-		return promptLanguages();
+		return promptLanguages(output);
 	}
 	return Promise.resolve([]);
 }
@@ -82,15 +82,31 @@ async function handleExistingTarget(path, languages, overrides) {
 	applyOverwriteAnswer({ answer, path, languages, overrides });
 }
 
-export async function runWrite({ path, overwrite, parsedLanguages, overrides }) {
-	const languages = await resolveLanguages(parsedLanguages);
-	if (languages === CANCELLED) {
-		reportCancelled(path);
-		return;
-	}
+async function writeTarget({ path, overwrite, languages, overrides }) {
 	if (!existsSync(path) || overwrite) {
 		createEditorConfig(path, languages, overrides);
 		return;
 	}
 	await handleExistingTarget(path, languages, overrides);
+}
+
+function promptOutput(dryRun) {
+	// A dry run prints the file content on stdout, so the questions go to stderr.
+	if (dryRun) {
+		return process.stderr;
+	}
+	return process.stdout;
+}
+
+export async function runWrite({ path, overwrite, dryRun, parsedLanguages, overrides }) {
+	const languages = await resolveLanguages(parsedLanguages, promptOutput(dryRun));
+	if (languages === CANCELLED) {
+		reportCancelled(path);
+		return;
+	}
+	if (dryRun) {
+		process.stdout.write(composeEditorConfig(languages, overrides));
+		return;
+	}
+	await writeTarget({ path, overwrite, languages, overrides });
 }

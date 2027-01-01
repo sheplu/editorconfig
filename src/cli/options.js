@@ -18,6 +18,7 @@ export const options = {
 	template: { type: 'string', short: 't' },
 	recursive: { type: 'boolean', short: 'r' },
 	json: { type: 'boolean' },
+	'dry-run': { type: 'boolean' },
 	preset: { type: 'string' },
 };
 
@@ -52,7 +53,7 @@ function formatAliasList() {
 }
 
 export function printHelp() {
-	logger.log(`Usage: editorconfig --mode=<command> [--path=<path>] [--languages=<list>] [--preset=<name>] [--template=<path|url>] [--recursive] [--json]
+	logger.log(`Usage: editorconfig --mode=<command> [--path=<path>] [--languages=<list>] [--preset=<name>] [--template=<path|url>] [--recursive] [--json] [--dry-run]
 
 Commands:
   write    Create a .editorconfig file with the selected language sections
@@ -64,6 +65,7 @@ Options:
   -p, --path       Path to the .editorconfig file, or start directory when used with --recursive (default: .editorconfig / cwd)
   -l, --languages  Comma-separated language sections (write: which to emit; check: required set; recursive: enforced on root only)
   -o, --overwrite  Overwrite an existing .editorconfig without confirmation
+      --dry-run    Print the content that would be written, without creating or changing any file (write only)
   -s, --strict     Treat unknown section headers as failures (check only)
       --preset     Built-in template preset to generate and validate against (default | minimal)
   -t, --template   Path or https URL to a custom .editorconfig-syntax file whose sections override the built-in ones
@@ -80,6 +82,7 @@ Examples:
   editorconfig --mode=write --languages=js,md
   editorconfig --mode=write --preset=minimal     # trimmed template (universal keys only)
   editorconfig --mode=write                       # interactive in TTY, base only otherwise
+  editorconfig --mode=write --dry-run            # print the file instead of writing it
   editorconfig --mode=check --languages=js,md    # require base + js + md sections to be present
   editorconfig --mode=check --strict             # fail on any unknown section header
   editorconfig --mode=check --recursive          # validate every .editorconfig under cwd (monorepo)
