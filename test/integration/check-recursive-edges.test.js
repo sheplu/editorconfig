@@ -143,6 +143,23 @@ describe('check --recursive — symlinked files', () => {
 
 const SKIP_LOCKED = process.platform === 'win32' || (typeof process.getuid === 'function' && process.getuid() === 0);
 
+describe('check --recursive — unreadable files', () => {
+	for (const [role, unreadable] of [['child', 'a/.editorconfig'], ['root', '.editorconfig']]) {
+		it(`reports an unreadable ${role} and still checks the other files`, { skip: SKIP_LOCKED }, () => {
+			writeFile('.editorconfig', VALID_ROOT);
+			writeFile('a/.editorconfig', '[*.md]\nindent_size = 4\n');
+			writeFile('b/.editorconfig', '[*.md]\nindent_size = 4\n');
+			chmodSync(join(state.workdir, unreadable), 0o000);
+			const res = runCli(['--mode=check', '--recursive', '--json']);
+			assert.equal(res.status, 1, res.stderr);
+			const { ok, files } = JSON.parse(res.stdout);
+			assert.deepEqual({ ok, checked: files.length }, { ok: false, checked: 3 });
+			assert.deepEqual(files.filter((file) => file.failed).map((file) => file.path), [unreadable]);
+			assert.match(runCli(['--mode=check', '--recursive']).stdout, /❌ \.editorconfig cannot be read \(permission denied\)/u);
+		});
+	}
+});
+
 describe('check --recursive — unreadable directories', () => {
 	it('fails when the start directory itself is unreadable', { skip: SKIP_LOCKED }, () => {
 		writeFile('locked/.editorconfig', '[unclosed\n');

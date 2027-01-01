@@ -198,7 +198,7 @@ Cross-file checks emitted on top of per-file validation:
 
 Skipped during the walk: `node_modules`, `.git`, `dist`, `build`, `coverage`, `.next`, `.cache`, and symlinked directories. A symlinked `.editorconfig` file is checked like any other.
 
-Unreadable directories: a permission error on the **start directory** is a hard error (exit 1) — an empty result must not pass as a successful validation. Unreadable descendants are skipped with a warning on stderr, counted in the summary, and listed in the `skippedDirs` field of the `--json` payload so consumers can tell complete validation from partial coverage.
+Unreadable directories: a permission error on the **start directory** is a hard error (exit 1) — an empty result must not pass as a successful validation. Unreadable descendants are skipped with a warning on stderr, counted in the summary, and listed in the `skippedDirs` field of the `--json` payload so consumers can tell complete validation from partial coverage. An unreadable `.editorconfig` file is reported as failed, and the other files are still checked.
 
 `--languages` is validated up front: a typo like `--languages=typoscript` fails with exit 1 even when the walk finds no files.
 

@@ -14,6 +14,7 @@ const STATUS_GLYPH = {
 	stray: '❌',
 	'repeated-root': '❌',
 	duplicate: '❌',
+	unreadable: '❌',
 	unknown: '⚠️ ',
 };
 
@@ -28,6 +29,7 @@ const STATUS_DETAIL = {
 	stray: 'setting outside any section (editors ignore it)',
 	'repeated-root': 'declared more than once (the last one wins)',
 	duplicate: 'declared more than once (later sections win)',
+	unreadable: 'cannot be read (permission denied)',
 	unknown: 'unknown header (not validated)',
 };
 
@@ -41,6 +43,7 @@ const FAILING_STATUSES = new Set([
 	'stray',
 	'repeated-root',
 	'duplicate',
+	'unreadable',
 ]);
 
 export function printJson(payload) {

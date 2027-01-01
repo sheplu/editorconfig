@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { discoverEditorConfigs } from './discover.js';
 import { classify, crossFileIssues, parentConfigs } from './cascade.js';
-import { DEFAULT_PRESET, EMPTY_OVERRIDES, resolveLanguageNames } from './templates/index.js';
+import { DEFAULT_PRESET, EMPTY_OVERRIDES, parseSections, resolveLanguageNames } from './templates/index.js';
 import {
 	printJson,
 	printReport,
@@ -11,6 +11,7 @@ import {
 	summarizeReport,
 } from './check.js';
 import { compareEditorConfigForRole, NO_LANGUAGE_FILTER } from './compare.js';
+import { isPermissionError } from './utils/errors.js';
 import { logger } from './utils/logger.js';
 import { directoryNoun, formatGlobalSummary } from './recursive-summary.js';
 
@@ -59,12 +60,26 @@ function formatCrossFileIssue(issue, startDir) {
 	return formatContradiction(issue, where);
 }
 
+// One unreadable file must not hide the results of all the others.
+function buildReport(options) {
+	try {
+		return compareEditorConfigForRole(options);
+	}
+	catch (error) {
+		if (!isPermissionError(error)) {
+			throw error;
+		}
+		return {
+			baseIssues: [{ header: '.editorconfig', status: 'unreadable' }],
+			syntaxIssues: [],
+			results: [],
+			parsed: parseSections(''),
+		};
+	}
+}
+
 function buildEntry({ path, role, parsedLanguages, overrides }) {
-	return {
-		path,
-		role,
-		report: compareEditorConfigForRole({ path, parsedLanguages, overrides, role }),
-	};
+	return { path, role, report: buildReport({ path, parsedLanguages, overrides, role }) };
 }
 
 function buildFileEntries(tree, parsedLanguages, overrides) {

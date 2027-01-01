@@ -1,5 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { isPermissionError } from './utils/errors.js';
 import { logger } from './utils/logger.js';
 
 export const IGNORED_DIRS = new Set([
@@ -19,7 +20,7 @@ function readDir(dir, context) {
 		return readdirSync(dir, { withFileTypes: true });
 	}
 	catch (error) {
-		if (error.code !== 'EACCES' && error.code !== 'EPERM') {
+		if (!isPermissionError(error)) {
 			throw error;
 		}
 		if (dir === context.startDir) {
