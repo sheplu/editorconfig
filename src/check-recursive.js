@@ -4,11 +4,11 @@ import { discoverEditorConfigs } from './discover.js';
 import { classify, crossFileIssues, parentConfigs } from './cascade.js';
 import { DEFAULT_PRESET, EMPTY_OVERRIDES, parseSections, resolveLanguageNames } from './templates/index.js';
 import {
+	jsonSummary,
 	printJson,
 	printReport,
 	reportIsFailing,
 	reportToSections,
-	summarizeReport,
 } from './check.js';
 import { compareEditorConfigForRole, NO_LANGUAGE_FILTER } from './compare.js';
 import { isPermissionError } from './utils/errors.js';
@@ -154,7 +154,7 @@ function jsonFileEntry(entry, startDir, strict) {
 		path: displayPath(entry.path, startDir),
 		role: entry.role,
 		failed: reportIsFailing(entry.report, strict),
-		summary: summarizeReport(entry.report),
+		summary: jsonSummary(entry.report, strict),
 		sections: reportToSections(entry.report),
 	};
 }

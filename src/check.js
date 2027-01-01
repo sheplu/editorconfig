@@ -92,6 +92,15 @@ export function summarizeReport(report) {
 	return { total, matched, failed, unknown };
 }
 
+// With --strict an unknown section fails the check, so it must be counted as failed too.
+export function jsonSummary(report, strict) {
+	const counts = summarizeReport(report);
+	if (strict) {
+		counts.failed += counts.unknown;
+	}
+	return counts;
+}
+
 export function pluralize(count, singular) {
 	if (count === 1) {
 		return singular;
@@ -134,13 +143,13 @@ export function reportToSections(report) {
 	}));
 }
 
-export function buildCheckJson({ path, report, failed, preset = DEFAULT_PRESET }) {
+export function buildCheckJson({ path, report, failed, strict, preset = DEFAULT_PRESET }) {
 	return {
 		mode: 'check',
 		path,
 		preset,
 		ok: !failed,
-		summary: summarizeReport(report),
+		summary: jsonSummary(report, strict),
 		sections: reportToSections(report),
 	};
 }
@@ -158,7 +167,7 @@ export function runCheck({ path, parsedLanguages, strict, overrides = EMPTY_OVER
 	const failed = reportIsFailing(report, strict);
 	if (json) {
 		const preset = overrides.preset ?? DEFAULT_PRESET;
-		printJson(buildCheckJson({ path, report, failed, preset }));
+		printJson(buildCheckJson({ path, report, failed, strict, preset }));
 	}
 	else {
 		printReport(path, report);
