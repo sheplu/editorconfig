@@ -18,7 +18,7 @@
 		"test:smoke": "node --test 'test/smoke/*.test.js'"
 	},
 	"bin": {
-		"@sheplu/editorconfig": "index.js"
+		"editorconfig": "index.js"
 	},
 	"publishConfig": {
 		"allow-directory": "all"
