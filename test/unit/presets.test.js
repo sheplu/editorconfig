@@ -20,7 +20,6 @@ function contextFor(preset) {
 	return {
 		bodies: new Map(),
 		rawSections: new Map(),
-		hasRoot: false,
 		preset,
 	};
 }
@@ -111,7 +110,6 @@ describe('composeEditorConfig — presets', () => {
 	it('raw section overrides beat the minimal preset', () => {
 		const overrides = contextFor('minimal');
 		overrides.rawSections.set('base', 'root = true\n\n[*]\nindent_style = space\nindent_size = 2');
-		overrides.hasRoot = true;
 		const output = composeEditorConfig([], overrides);
 		assert.match(output, /^root = true\n\n\[\*\]\nindent_style = space\nindent_size = 2\n$/u);
 	});

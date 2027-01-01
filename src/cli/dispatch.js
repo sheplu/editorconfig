@@ -69,8 +69,8 @@ async function loadTemplate(template) {
 
 async function resolveOverrides(values) {
 	const preset = resolvePresetName(values.preset);
-	const { bodies, rawSections, hasRoot } = await loadTemplate(values.template);
-	return { bodies, rawSections, hasRoot, preset };
+	const { bodies, rawSections } = await loadTemplate(values.template);
+	return { bodies, rawSections, preset };
 }
 
 async function runMode(values) {

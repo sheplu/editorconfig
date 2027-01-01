@@ -5,13 +5,13 @@ import {
 	isCommentLine,
 	joinSections,
 	languageToHeader,
+	NO_LANGUAGE_LIST,
 	parseSections,
 	stripInvalidLines,
 	templateSectionText,
 } from './templates/index.js';
 import { writeFileAtomic } from './utils/atomic-write.js';
 import { readTextFile } from './utils/read-file.js';
-import { NOT_PROVIDED } from './cli/options.js';
 import { buildSectionDiffs, hasChanges, resolveTargetLanguages } from './fix-diffs.js';
 
 function preservedPreambleBlock(preambleLines) {
@@ -68,7 +68,7 @@ export function composeFixedContent({ parsed, diffs, targetLanguages, overrides,
 }
 
 // Reads the file and lists what a fix would change, without writing anything.
-export function planFix({ path, parsedLanguages = NOT_PROVIDED, overrides = EMPTY_OVERRIDES }) {
+export function planFix({ path, parsedLanguages = NO_LANGUAGE_LIST, overrides = EMPTY_OVERRIDES }) {
 	const text = readTextFile(path, `'${path}' does not exist. Use --mode=write to create it.`);
 	const parsed = parseSections(text);
 	const targetLanguages = resolveTargetLanguages(parsed, parsedLanguages);

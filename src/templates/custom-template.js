@@ -1,9 +1,9 @@
 import {
 	AVAILABLE_LANGUAGES,
 	BASE_SECTION_HEADER,
-	headerToLanguage,
 	languageToHeader,
 	parseSections,
+	sectionLanguage,
 } from './index.js';
 import { strayPreambleLines } from '../structure.js';
 import { readTemplateText } from './template-source.js';
@@ -13,13 +13,6 @@ const MAX_QUOTED_LENGTH = 80;
 
 function knownHeaders() {
 	return [BASE_SECTION_HEADER, ...AVAILABLE_LANGUAGES.map((name) => languageToHeader(name))];
-}
-
-function languageForHeader(header) {
-	if (header === BASE_SECTION_HEADER) {
-		return 'base';
-	}
-	return headerToLanguage(header);
 }
 
 function rejectUnknownHeader(path, header) {
@@ -35,7 +28,7 @@ function rejectDuplicate(path, header) {
 }
 
 function ingestSection({ path, section, accumulator }) {
-	const language = languageForHeader(section.header);
+	const language = sectionLanguage(section.header);
 	if (!language) {
 		rejectUnknownHeader(path, section.header);
 		return;
@@ -107,5 +100,5 @@ export async function loadCustomTemplate(input) {
 		);
 	}
 	const rawSections = buildRawSections(bodies, parsed.rawBlocks);
-	return { bodies, rawSections, hasRoot: parsed.hasRoot };
+	return { bodies, rawSections };
 }

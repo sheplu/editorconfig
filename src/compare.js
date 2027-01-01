@@ -4,25 +4,17 @@ import {
 	compareSection,
 	EMPTY_OVERRIDES,
 	expectedBodyForLanguage,
-	headerToLanguage,
 	languageToHeader,
+	NO_LANGUAGE_LIST,
 	parseSections,
 	resolveLanguageNames,
+	sectionLanguage,
 } from './templates/index.js';
 import { duplicatedHeaders, strayPreambleLines, supersededRoots } from './structure.js';
 import { readTextFile } from './utils/read-file.js';
 
-export const NO_LANGUAGE_FILTER = Symbol('check-no-language-filter');
-
-function languageForHeader(header) {
-	if (header === BASE_SECTION_HEADER) {
-		return 'base';
-	}
-	return headerToLanguage(header);
-}
-
 function checkSection(section, overrides, role) {
-	const language = languageForHeader(section.header);
+	const language = sectionLanguage(section.header);
 	if (!language) {
 		return { header: section.header, status: 'unknown' };
 	}
@@ -45,7 +37,7 @@ function buildExpectedHeaders(parsedLanguages) {
 
 function buildResults({ parsedLanguages, parsed, overrides, role }) {
 	const results = parsed.sections.map((section) => checkSection(section, overrides, role));
-	if (parsedLanguages !== NO_LANGUAGE_FILTER) {
+	if (parsedLanguages !== NO_LANGUAGE_LIST) {
 		const present = new Set(parsed.sections.map((section) => section.header));
 		const expectedHeaders = buildExpectedHeaders(parsedLanguages);
 		for (const header of expectedHeaders) {
@@ -115,14 +107,14 @@ function buildBaseIssuesForRole(parsed, role) {
 
 function effectiveLanguagesForRole(parsedLanguages, role) {
 	if (role === 'child') {
-		return NO_LANGUAGE_FILTER;
+		return NO_LANGUAGE_LIST;
 	}
 	return parsedLanguages;
 }
 
 export function compareEditorConfigForRole({
 	path,
-	parsedLanguages = NO_LANGUAGE_FILTER,
+	parsedLanguages = NO_LANGUAGE_LIST,
 	overrides = EMPTY_OVERRIDES,
 	role = 'root',
 }) {
@@ -134,7 +126,7 @@ export function compareEditorConfigForRole({
 	return { baseIssues, syntaxIssues, results, parsed };
 }
 
-export function compareEditorConfig(path = '.editorconfig', parsedLanguages = NO_LANGUAGE_FILTER, overrides = EMPTY_OVERRIDES) {
+export function compareEditorConfig(path = '.editorconfig', parsedLanguages = NO_LANGUAGE_LIST, overrides = EMPTY_OVERRIDES) {
 	const { baseIssues, syntaxIssues, results } = compareEditorConfigForRole({
 		path,
 		parsedLanguages,

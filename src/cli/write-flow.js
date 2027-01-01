@@ -3,10 +3,10 @@ import {
 	AVAILABLE_LANGUAGES,
 	composeEditorConfig,
 	EMPTY_OVERRIDES,
+	NO_LANGUAGE_LIST,
 } from '../templates/index.js';
 import { logger } from '../utils/logger.js';
 import { writeFileAtomic } from '../utils/atomic-write.js';
-import { NOT_PROVIDED } from './options.js';
 import { ask, CANCELLED, isYes } from './prompt.js';
 
 export function createEditorConfig(path = '.editorconfig', languages = [], overrides = EMPTY_OVERRIDES) {
@@ -46,7 +46,7 @@ async function promptLanguages(output) {
 }
 
 export function resolveLanguages(parsedLanguages, output) {
-	if (parsedLanguages !== NOT_PROVIDED) {
+	if (parsedLanguages !== NO_LANGUAGE_LIST) {
 		return Promise.resolve(parsedLanguages);
 	}
 	if (process.stdin.isTTY) {
