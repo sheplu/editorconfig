@@ -1,32 +1,9 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
-
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-neg-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
-function runCli(args, { cwd } = {}) {
-	return spawnSync(process.execPath, [cliEntry, ...args], {
-		cwd,
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'pipe'],
-	});
-}
-
+const { runCli, state } = useWorkspace();
 describe('CLI argument errors', () => {
 	it('rejects an unknown long flag with a clean message', () => {
 		const result = runCli(['--mode=write', `--path=${state.target}`, '--lang=js']);
@@ -81,14 +58,14 @@ describe('--strict outside check mode', () => {
 
 describe('validation order', () => {
 	it('checks the flags before loading the template', () => {
-		const result = runCli(['--mode=write', '--json', '--template=missing'], { cwd: state.workdir });
+		const result = runCli(['--mode=write', '--json', '--template=missing']);
 		assert.equal(result.status, 1);
 		assert.match(result.stderr, /--json is only supported with --mode=check/u);
 		assert.doesNotMatch(result.stderr, /does not exist/u);
 	});
 
 	it('checks the mode before loading the template', () => {
-		const result = runCli(['--mode=nope', '--template=missing'], { cwd: state.workdir });
+		const result = runCli(['--mode=nope', '--template=missing']);
 		assert.equal(result.status, 1);
 		assert.match(result.stderr, /invalid command/u);
 	});
@@ -99,7 +76,7 @@ describe('empty --path', () => {
 		it(`is rejected with --mode=${mode} and leaves the default file alone`, () => {
 			const previous = '[*]\nindent_style = space\n';
 			writeFileSync(state.target, previous, 'utf8');
-			const result = runCli([`--mode=${mode}`, '--path=', '--overwrite'], { cwd: state.workdir });
+			const result = runCli([`--mode=${mode}`, '--path=', '--overwrite']);
 			assert.equal(result.status, 1);
 			assert.match(result.stderr, /--path must not be empty/u);
 			assert.equal(readFileSync(state.target, 'utf8'), previous);

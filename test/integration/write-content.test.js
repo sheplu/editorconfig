@@ -1,12 +1,7 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
+import { appendFileSync, readFileSync } from 'node:fs';
+import { useWorkspace } from '../helpers/workspace.js';
 
 const ALL_LANGUAGES = [
 	'javascript', 'yaml', 'markdown', 'python', 'go', 'rust',
@@ -32,24 +27,7 @@ const TEMPLATE_HEADERS = [
 	'[*.{css,scss,sass,less}]',
 ];
 
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-content-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
-function runCli(args) {
-	return spawnSync(process.execPath, [cliEntry, ...args], {
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'pipe'],
-	});
-}
-
+const { runCli, state } = useWorkspace();
 describe('write mode content (full template)', () => {
 	it('produces a file containing every template header when all languages are passed', () => {
 		const result = runCli([

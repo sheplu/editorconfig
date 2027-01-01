@@ -1,25 +1,13 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { runCli, TWO_SPACE_BASE } from './template-helpers.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { TWO_SPACE_BASE_FILE } from '../fixtures/editorconfig.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const state = { workdir: '', target: '', template: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-template-flags-'));
-	state.target = join(state.workdir, '.editorconfig');
-	state.template = join(state.workdir, 'team.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
+const { runCli, state } = useWorkspace();
 describe('-t short flag', () => {
 	it('write with -t emits the override base body', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const result = runCli(['--mode=write', `--path=${state.target}`, '-t', state.template]);
 		assert.equal(result.status, 0, result.stderr);
 		const written = readFileSync(state.target, 'utf8');
@@ -28,7 +16,7 @@ describe('-t short flag', () => {
 	});
 
 	it('check with -t PASSes when the file matches the override', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const written = runCli([
 			'--mode=write',
 			`--path=${state.target}`,
@@ -69,7 +57,7 @@ quote_type = double
 
 describe('--template + --languages — check missing', () => {
 	it('FAILs when --languages requires a section that is missing from the file', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const written = runCli([
 			'--mode=write',
 			`--path=${state.target}`,
@@ -90,7 +78,7 @@ describe('--template + --languages — check missing', () => {
 
 describe('--template + --languages — fallback', () => {
 	it('PASSes when an override-driven file satisfies a non-overridden required language', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const writeResult = runCli([
 			'--mode=write',
 			`--path=${state.target}`,
@@ -111,7 +99,7 @@ describe('--template + --languages — fallback', () => {
 
 describe('--template + --strict', () => {
 	it('FAILs strict mode when an unknown section is present in the target file', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const writeResult = runCli([
 			'--mode=write',
 			`--path=${state.target}`,

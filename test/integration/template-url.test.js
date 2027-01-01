@@ -1,21 +1,8 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { runCli } from './template-helpers.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-template-url-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
+const { runCli, state } = useWorkspace();
 describe('--template URL — scheme rejection', () => {
 	it('rejects an http URL before performing any network call', () => {
 		const result = runCli([

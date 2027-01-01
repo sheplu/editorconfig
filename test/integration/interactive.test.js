@@ -1,56 +1,15 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawn } from 'node-pty';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { runCliInTerminal } from '../helpers/terminal.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
-const PROMPT_TIMEOUT_MS = 5000;
 const PREVIOUS = 'previous content';
 
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-pty-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
+const { state } = useWorkspace();
 
 function runInteractive(args, reply) {
-	return new Promise((resolve, reject) => {
-		const proc = spawn(process.execPath, [cliEntry, ...args], {
-			name: 'xterm-256color',
-			cols: 80,
-			rows: 30,
-			cwd: state.workdir,
-		});
-
-		let output = '';
-		let replied = false;
-
-		const timer = setTimeout(() => {
-			proc.kill();
-			reject(new Error(`runInteractive timed out after ${PROMPT_TIMEOUT_MS}ms. Output so far:\n${output}`));
-		}, PROMPT_TIMEOUT_MS);
-
-		proc.onData((chunk) => {
-			output += chunk;
-			if (!replied && /Overwrite\?/u.test(output)) {
-				replied = true;
-				proc.write(reply);
-			}
-		});
-
-		proc.onExit(({ exitCode }) => {
-			clearTimeout(timer);
-			resolve({ exitCode, output: output.replaceAll('\r', '') });
-		});
-	});
+	return runCliInTerminal(args, { cwd: state.workdir, replies: [['Overwrite?', reply]] });
 }
 
 function expectOverwrite(reply) {
@@ -86,53 +45,11 @@ describe('write mode interactive prompt — declines overwrite', () => {
 	it('answers with whitespace only', () => expectSkip('   \r'));
 });
 
-function runWithPromptScript(args, replies) {
-	return new Promise((resolve, reject) => {
-		const proc = spawn(process.execPath, [cliEntry, ...args], {
-			name: 'xterm-256color',
-			cols: 80,
-			rows: 30,
-			cwd: state.workdir,
-		});
-
-		let output = '';
-		let cursor = 0;
-
-		const timer = setTimeout(() => {
-			proc.kill();
-			reject(new Error(`runWithPromptScript timed out after ${PROMPT_TIMEOUT_MS}ms. Output so far:\n${output}`));
-		}, PROMPT_TIMEOUT_MS);
-
-		proc.onData((chunk) => {
-			output += chunk;
-			while (cursor < replies.length) {
-				const { match, reply } = replies[cursor];
-				if (match.test(output)) {
-					cursor += 1;
-					proc.write(reply);
-				}
-				else {
-					break;
-				}
-			}
-		});
-
-		proc.onExit(({ exitCode }) => {
-			clearTimeout(timer);
-			resolve({ exitCode, output: output.replaceAll('\r', '') });
-		});
-	});
-}
-
-function languageReply(reply) {
-	return [{ match: /Languages\?/u, reply }];
-}
-
 function expectPromptOutput(reply, check) {
-	return runWithPromptScript(
-		['--mode=write', `--path=${state.target}`],
-		languageReply(reply),
-	).then(check);
+	return runCliInTerminal(['--mode=write', `--path=${state.target}`], {
+		cwd: state.workdir,
+		replies: [['Languages?', reply]],
+	}).then(check);
 }
 
 describe('write mode language prompt — listing', () => {

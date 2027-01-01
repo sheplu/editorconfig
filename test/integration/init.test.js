@@ -1,59 +1,19 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawn } from 'node-pty';
+import { runCliInTerminal } from '../helpers/terminal.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
-const PROMPT_TIMEOUT_MS = 5000;
 const PREVIOUS = 'previous content';
 const CTRL_D = '\u0004';
 const ENTER = '\r';
 const NEEDS_TEMPLATE = /--template=<copy>/u;
 
-const state = { workdir: '', target: '' };
+const { runCli, state } = useWorkspace();
 
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-init-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
-function runCli(args) {
-	return spawnSync(process.execPath, [cliEntry, ...args], {
-		cwd: state.workdir,
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'pipe'],
-	});
-}
-
-// Runs init in a terminal. `replies` lists [question, answer] pairs in the order they are expected.
 function runInit(replies, args = []) {
-	return new Promise((resolve, reject) => {
-		const proc = spawn(process.execPath, [cliEntry, '--mode=init', ...args], { cols: 200, cwd: state.workdir });
-		const pending = [...replies];
-		let output = '';
-		const timer = setTimeout(() => {
-			proc.kill();
-			reject(new Error(`timed out after ${PROMPT_TIMEOUT_MS}ms. Output so far:\n${output}`));
-		}, PROMPT_TIMEOUT_MS);
-		proc.onData((chunk) => {
-			output += chunk;
-			if (pending.length > 0 && output.includes(pending[0][0])) {
-				proc.write(pending.shift()[1]);
-			}
-		});
-		proc.onExit(({ exitCode }) => {
-			clearTimeout(timer);
-			resolve({ exitCode, output, unasked: pending.length });
-		});
-	});
+	return runCliInTerminal(['--mode=init', ...args], { cwd: state.workdir, replies });
 }
 
 function answers({ indentation = ENTER, size = ENTER, charset = ENTER, languages = ENTER }) {

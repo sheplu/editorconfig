@@ -1,24 +1,13 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { cliEntry, useWorkspace } from '../helpers/workspace.js';
 
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
 const ROUNDS = 10;
 
-const state = { workdir: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-concurrent-'));
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
+const { state } = useWorkspace();
 function writeLanguage(language, target) {
 	return new Promise((resolve) => {
 		execFile(process.execPath, [cliEntry, '--mode=write', `--path=${target}`, `--languages=${language}`], (error, _stdout, stderr) => {

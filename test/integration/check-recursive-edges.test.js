@@ -1,40 +1,11 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { BUILTIN_BASE_FILE } from '../fixtures/editorconfig.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
-
-const state = { workdir: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-recursive-edges-'));
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
-function runCli(args) {
-	return spawnSync(process.execPath, [cliEntry, ...args], {
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'pipe'],
-		cwd: state.workdir,
-		maxBuffer: Infinity,
-	});
-}
-
-function writeFile(relPath, contents) {
-	const full = join(state.workdir, relPath);
-	mkdirSync(join(full, '..'), { recursive: true });
-	writeFileSync(full, contents, 'utf8');
-	return full;
-}
-
+const { runCli, state, writeFile } = useWorkspace();
 const VALID_ROOT = BUILTIN_BASE_FILE;
 
 function withLockedSubdir(check) {

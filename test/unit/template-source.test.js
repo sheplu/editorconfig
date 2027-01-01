@@ -1,23 +1,17 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readTemplateText } from '../../src/templates/template-source.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
 const SAMPLE_BODY = 'root = true\n\n[*]\nindent_style = space\n';
 
-const state = { workdir: '', file: '', originalFetch: globalThis.fetch };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-source-'));
-	state.file = join(state.workdir, 'team.editorconfig');
-	state.originalFetch = globalThis.fetch;
-});
+const { state } = useWorkspace();
+const original = { fetch: globalThis.fetch };
 
 afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-	globalThis.fetch = state.originalFetch;
+	globalThis.fetch = original.fetch;
 });
 
 function streamOf(body) {
@@ -32,8 +26,8 @@ function streamOf(body) {
 
 describe('readTemplateText — local path branch', () => {
 	it('reads a local file when given a non-URL string', async () => {
-		writeFileSync(state.file, SAMPLE_BODY, 'utf8');
-		const text = await readTemplateText(state.file);
+		writeFileSync(state.template, SAMPLE_BODY, 'utf8');
+		const text = await readTemplateText(state.template);
 		assert.equal(text, SAMPLE_BODY);
 	});
 

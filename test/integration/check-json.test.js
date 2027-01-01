@@ -1,32 +1,10 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { BUILTIN_BASE_FILE, PYTHON_CHILD_FILE } from '../fixtures/editorconfig.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
-
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-json-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
-function runCli(args) {
-	return spawnSync(process.execPath, [cliEntry, ...args], {
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'pipe'],
-	});
-}
-
+const { runCli, state, writeFile } = useWorkspace();
 function writeSubset(languages) {
 	const result = runCli(['--mode=write', `--path=${state.target}`, `--languages=${languages}`]);
 	assert.equal(result.status, 0, result.stderr);
@@ -108,12 +86,6 @@ describe('check --json — missing base with a language filter', () => {
 		assert.equal(payload.summary.failed, 2, 'one missing base + one missing js section');
 	});
 });
-
-function writeFile(relPath, contents) {
-	const full = join(state.workdir, relPath);
-	mkdirSync(join(full, '..'), { recursive: true });
-	writeFileSync(full, contents, 'utf8');
-}
 
 describe('check --recursive --json', () => {
 	it('reports every file as JSON with a root and a child entry', () => {

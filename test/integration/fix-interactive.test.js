@@ -1,60 +1,16 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawn } from 'node-pty';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { BUILTIN_BASE_FILE } from '../fixtures/editorconfig.js';
+import { runCliInTerminal } from '../helpers/terminal.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
-const PROMPT_TIMEOUT_MS = 5000;
 const TAMPERED_CONTENT = BUILTIN_BASE_FILE.replace('indent_size = 4', 'indent_size = 2');
 
-const state = { workdir: '', target: '' };
+const { state } = useWorkspace();
 
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-fix-pty-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
-function runInteractive(args, reply, beforeReply) {
-	return new Promise((resolve, reject) => {
-		const proc = spawn(process.execPath, [cliEntry, ...args], {
-			name: 'xterm-256color',
-			cols: 80,
-			rows: 30,
-			cwd: state.workdir,
-		});
-
-		let output = '';
-		let replied = false;
-
-		const timer = setTimeout(() => {
-			proc.kill();
-			reject(new Error(`runInteractive timed out after ${PROMPT_TIMEOUT_MS}ms. Output so far:\n${output}`));
-		}, PROMPT_TIMEOUT_MS);
-
-		proc.onData((chunk) => {
-			output += chunk;
-			if (!replied && /Apply these changes\?/u.test(output)) {
-				replied = true;
-				if (beforeReply) {
-					beforeReply();
-				}
-				proc.write(reply);
-			}
-		});
-
-		proc.onExit(({ exitCode }) => {
-			clearTimeout(timer);
-			resolve({ exitCode, output: output.replaceAll('\r', '') });
-		});
-	});
+function runInteractive(args, reply) {
+	return runCliInTerminal(args, { cwd: state.workdir, replies: [['Apply these changes?', reply]] });
 }
 
 describe('fix mode interactive — accepts fix', () => {
@@ -130,8 +86,10 @@ describe('fix mode interactive — concurrent modification', () => {
 		const midEdit = `${TAMPERED_CONTENT}\n[*.py]\nindent_style = space\nindent_size = 4\nmax_line_length = 88\n`;
 		const { exitCode, output } = await runInteractive(
 			['--mode=fix', `--path=${state.target}`],
-			'y\r',
-			() => writeFileSync(state.target, midEdit, 'utf8'),
+			() => {
+				writeFileSync(state.target, midEdit, 'utf8');
+				return 'y\r';
+			},
 		);
 		assert.equal(exitCode, 1);
 		assert.match(output, /changed while waiting for confirmation/u);
@@ -140,35 +98,12 @@ describe('fix mode interactive — concurrent modification', () => {
 });
 
 describe('fix mode interactive — nothing to fix', () => {
-	it('does not prompt when there are no changes', () => {
+	it('does not prompt when there are no changes', async () => {
 		writeFileSync(state.target, BUILTIN_BASE_FILE, 'utf8');
-		return new Promise((resolve, reject) => {
-			const proc = spawn(process.execPath, [cliEntry, '--mode=fix', `--path=${state.target}`], {
-				name: 'xterm-256color',
-				cols: 80,
-				rows: 30,
-				cwd: state.workdir,
-			});
-
-			let output = '';
-
-			const timer = setTimeout(() => {
-				proc.kill();
-				reject(new Error(`timed out. Output so far:\n${output}`));
-			}, PROMPT_TIMEOUT_MS);
-
-			proc.onData((chunk) => {
-				output += chunk;
-			});
-
-			proc.onExit(({ exitCode }) => {
-				clearTimeout(timer);
-				assert.equal(exitCode, 0);
-				assert.match(output, /Nothing to fix/u);
-				assert.doesNotMatch(output, /Apply these changes/u);
-				resolve();
-			});
-		});
+		const { exitCode, output } = await runInteractive(['--mode=fix', `--path=${state.target}`], 'y\r');
+		assert.equal(exitCode, 0);
+		assert.match(output, /Nothing to fix/u);
+		assert.doesNotMatch(output, /Apply these changes/u);
 	});
 });
 

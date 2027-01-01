@@ -1,26 +1,15 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { runCli } from './template-helpers.js';
 import {
 	BUILTIN_BASE_FILE,
 	MINIMAL_BASE_FILE,
 	PYTHON_CHILD_FILE,
 } from '../fixtures/editorconfig.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-preset-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
+const { runCli, state, writeFile } = useWorkspace();
 describe('write --preset', () => {
 	it('minimal write emits only the universal base keys', () => {
 		const result = runCli(['--mode=write', `--path=${state.target}`, '--languages=', '--preset=minimal']);
@@ -89,12 +78,6 @@ describe('check --preset', () => {
 		assert.equal(payload.ok, true);
 	});
 });
-
-function writeFile(relPath, contents) {
-	const full = join(state.workdir, relPath);
-	mkdirSync(join(full, '..'), { recursive: true });
-	writeFileSync(full, contents, 'utf8');
-}
 
 describe('check --preset --recursive', () => {
 	it('validates a monorepo root against the minimal preset', () => {

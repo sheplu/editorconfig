@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it, mock } from 'node:test';
+import { afterEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
@@ -6,19 +6,17 @@ import fs, {
 	chmodSync,
 	existsSync,
 	lstatSync,
-	mkdtempSync,
 	readdirSync,
 	readFileSync,
 	realpathSync,
-	rmSync,
 	statSync,
 	symlinkSync,
 	utimesSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../../src/utils/atomic-write.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
 const SKIP_LOCKED = process.platform === 'win32' || (typeof process.getuid === 'function' && process.getuid() === 0);
 const SKIP_SYMLINK = process.platform === 'win32';
@@ -28,17 +26,7 @@ const PRIVATE_MODE = 0o600;
 const READONLY_DIR_MODE = 0o500;
 const WRITABLE_DIR_MODE = 0o700;
 
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-atomic-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	chmodSync(state.workdir, WRITABLE_DIR_MODE);
-	rmSync(state.workdir, { recursive: true, force: true });
-});
+const { state } = useWorkspace();
 
 describe('writeFileAtomic', () => {
 	it('creates a new file with the given content', () => {
