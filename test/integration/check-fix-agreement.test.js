@@ -1,22 +1,10 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { BUILTIN_BASE_BODY, BUILTIN_BASE_FILE, PYTHON_SECTION } from '../fixtures/editorconfig.js';
-import { runCli } from './template-helpers.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-agreement-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
+const { runCli, state } = useWorkspace();
 function runMode(mode, flags = []) {
 	return runCli([`--mode=${mode}`, `--path=${state.target}`, ...flags]);
 }

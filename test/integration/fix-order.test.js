@@ -1,26 +1,14 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { BUILTIN_BASE_FILE, PYTHON_SECTION } from '../fixtures/editorconfig.js';
-import { runCli } from './template-helpers.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
 const GO_SECTION = '[*.go]\nindent_style = tab\nindent_size = 4\n';
 const PYTHON_FIRST = `${BUILTIN_BASE_FILE}\n${PYTHON_SECTION}\n${GO_SECTION}`;
 const GO_FIRST = `${BUILTIN_BASE_FILE}\n${GO_SECTION}\n${PYTHON_SECTION}`;
 
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-fix-order-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
+const { runCli, state } = useWorkspace();
 function withoutRoot(content) {
 	return content.replace('root = true', 'root = false');
 }

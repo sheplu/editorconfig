@@ -1,24 +1,15 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadCustomTemplate } from '../../src/templates/custom-template.js';
 import { OVERRIDE_BASE_MARKDOWN } from '../fixtures/editorconfig.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const state = { workdir: '', file: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-custom-'));
-	state.file = join(state.workdir, 'team.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
+const { state } = useWorkspace();
 
 function write(content) {
-	writeFileSync(state.file, content, 'utf8');
+	writeFileSync(state.template, content, 'utf8');
 }
 
 describe('loadCustomTemplate — base + language', () => {
@@ -34,7 +25,7 @@ charset = utf8
 indent_style = space
 indent_size = 2
 `);
-		const overrides = await loadCustomTemplate(state.file);
+		const overrides = await loadCustomTemplate(state.template);
 		assert.equal(overrides.hasRoot, true);
 		assert.equal(overrides.bodies.size, 2);
 		assert.equal(overrides.bodies.get('base').get('indent_style'), 'space');
@@ -52,7 +43,7 @@ indent_style = space
 indent_size = 4
 trim_trailing_whitespace = false
 `);
-		const overrides = await loadCustomTemplate(state.file);
+		const overrides = await loadCustomTemplate(state.template);
 		assert.equal(overrides.hasRoot, false);
 		assert.equal(overrides.bodies.size, 1);
 		assert.ok(overrides.bodies.has('markdown'));
@@ -77,7 +68,7 @@ indent_style = space
 indent_size = 2
 trim_trailing_whitespace = false
 `);
-		const overrides = await loadCustomTemplate(state.file);
+		const overrides = await loadCustomTemplate(state.template);
 		assert.equal(overrides.bodies.size, 3);
 		assert.equal(overrides.bodies.get('base').get('indent_size'), '2');
 		assert.equal(overrides.bodies.get('javascript').get('indent_size'), '4');
@@ -91,7 +82,7 @@ trim_trailing_whitespace = false
 describe('loadCustomTemplate — line endings', () => {
 	it('parses a CRLF-line-ending template equivalently to LF', async () => {
 		write(OVERRIDE_BASE_MARKDOWN.replaceAll('\n', '\r\n'));
-		const overrides = await loadCustomTemplate(state.file);
+		const overrides = await loadCustomTemplate(state.template);
 		assert.equal(overrides.hasRoot, true);
 		assert.equal(overrides.bodies.size, 2);
 		assert.equal(overrides.bodies.get('base').get('indent_style'), 'space');
@@ -136,7 +127,7 @@ indent_size = 4
 indent_style = space
 `);
 		await assert.rejects(
-			loadCustomTemplate(state.file),
+			loadCustomTemplate(state.template),
 			(error) => {
 				assert.match(error.message, /unknown header '\[\*\.proto\]'/u);
 				assert.match(error.message, /Allowed:/u);
@@ -155,7 +146,7 @@ indent_style = space
 indent_style = tab
 `);
 		await assert.rejects(
-			loadCustomTemplate(state.file),
+			loadCustomTemplate(state.template),
 			/declares header '\[\*\]' more than once/u,
 		);
 	});
@@ -168,7 +159,7 @@ indent_style = space
 indent_size = 2
 `);
 		await assert.rejects(
-			loadCustomTemplate(state.file),
+			loadCustomTemplate(state.template),
 			/missing 'root = true'/u,
 		);
 	});
@@ -185,7 +176,7 @@ root = true
 indent_style = space
 indent_size = 2
 `);
-		const overrides = await loadCustomTemplate(state.file);
+		const overrides = await loadCustomTemplate(state.template);
 		assert.equal(overrides.hasRoot, true);
 		assert.equal(overrides.bodies.size, 1);
 		assert.ok(overrides.bodies.has('base'));
@@ -206,7 +197,7 @@ describe('loadCustomTemplate — invalid syntax', () => {
 </html>
 `);
 		await assert.rejects(
-			loadCustomTemplate(state.file),
+			loadCustomTemplate(state.template),
 			/has invalid lines: line 1: '<!DOCTYPE html>'/u,
 		);
 	});
@@ -218,12 +209,12 @@ describe('loadCustomTemplate — invalid syntax', () => {
 indent_style = space
 [unclosed
 `);
-		await assert.rejects(loadCustomTemplate(state.file), /invalid lines: line 5: '\[unclosed'/u);
+		await assert.rejects(loadCustomTemplate(state.template), /invalid lines: line 5: '\[unclosed'/u);
 	});
 
 	it('still accepts a comment-only template', async () => {
 		write('# nothing to override yet\n; reserved for future use\n');
-		const overrides = await loadCustomTemplate(state.file);
+		const overrides = await loadCustomTemplate(state.template);
 		assert.equal(overrides.bodies.size, 0);
 		assert.equal(overrides.hasRoot, false);
 	});
@@ -233,14 +224,14 @@ describe('loadCustomTemplate — settings before the first section', () => {
 	it('rejects an HTML page whose lines look like settings', async () => {
 		write('<!doctype html><html lang="en"><title>Sign in</title></html>\n');
 		await assert.rejects(
-			loadCustomTemplate(state.file),
+			loadCustomTemplate(state.template),
 			/settings before the first section: line 1: '<!doctype html><html lang="en">/u,
 		);
 	});
 
 	it('quotes only the start of a very long line', async () => {
 		write(`<html lang="en">${'x'.repeat(5000)}\n`);
-		await assert.rejects(loadCustomTemplate(state.file), (error) => {
+		await assert.rejects(loadCustomTemplate(state.template), (error) => {
 			assert.match(error.message, /x…'$/u);
 			assert.ok(error.message.length < 400);
 			return true;
@@ -249,7 +240,7 @@ describe('loadCustomTemplate — settings before the first section', () => {
 
 	it('rejects a setting placed above the first section', async () => {
 		write('root = true\nindent_size = 2\n\n[*]\nindent_style = space\n');
-		await assert.rejects(loadCustomTemplate(state.file), /line 2: 'indent_size = 2'/u);
+		await assert.rejects(loadCustomTemplate(state.template), /line 2: 'indent_size = 2'/u);
 	});
 });
 

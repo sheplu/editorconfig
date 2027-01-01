@@ -1,25 +1,14 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { runCli, TWO_SPACE_BASE } from './template-helpers.js';
+import { TWO_SPACE_BASE_FILE } from '../fixtures/editorconfig.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const state = { workdir: '', target: '', template: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-template-'));
-	state.target = join(state.workdir, '.editorconfig');
-	state.template = join(state.workdir, 'team.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
+const { runCli, state } = useWorkspace();
 describe('--template — write mode', () => {
 	it('emits the override [*] body when the template redefines base', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const result = runCli([
 			'--mode=write',
 			`--path=${state.target}`,
@@ -32,7 +21,7 @@ describe('--template — write mode', () => {
 	});
 
 	it('falls back to the built-in language sections when the template only overrides base', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const result = runCli([
 			'--mode=write',
 			`--path=${state.target}`,
@@ -65,7 +54,7 @@ quote_type = double
 
 describe('--template — check mode', () => {
 	it('PASSes when the file matches the override', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const written = runCli([
 			'--mode=write',
 			`--path=${state.target}`,
@@ -83,7 +72,7 @@ describe('--template — check mode', () => {
 	});
 
 	it('FAILs when the file matches the built-in but not the override', () => {
-		writeFileSync(state.template, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(state.template, TWO_SPACE_BASE_FILE, 'utf8');
 		const written = runCli(['--mode=write', `--path=${state.target}`]);
 		assert.equal(written.status, 0, written.stderr);
 
@@ -103,7 +92,7 @@ describe('--template — special characters in path', () => {
 		const parent = join(state.workdir, 'team config 🦊');
 		mkdirSync(parent, { recursive: true });
 		const templatePath = join(parent, 'team.editorconfig');
-		writeFileSync(templatePath, TWO_SPACE_BASE, 'utf8');
+		writeFileSync(templatePath, TWO_SPACE_BASE_FILE, 'utf8');
 
 		const writeResult = runCli([
 			'--mode=write',

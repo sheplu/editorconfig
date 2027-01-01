@@ -1,8 +1,6 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { compareEditorConfig, NO_LANGUAGE_FILTER } from '../../src/compare.js';
 import { parseSection } from '../../src/templates/index.js';
 import {
@@ -10,18 +8,9 @@ import {
 	TWO_SPACE_BASE_BODY,
 	TWO_SPACE_BASE_FILE,
 } from '../fixtures/editorconfig.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const state = { workdir: '', target: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-compare-'));
-	state.target = join(state.workdir, '.editorconfig');
-});
-
-afterEach(() => {
-	rmSync(state.workdir, { recursive: true, force: true });
-});
-
+const { state } = useWorkspace();
 function overridesWithBase(body) {
 	return {
 		bodies: new Map([['base', parseSection(body)]]),

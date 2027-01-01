@@ -1,25 +1,17 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { isCliInvocation } from '../../index.js';
-
-const cliEntry = fileURLToPath(new URL('../../index.js', import.meta.url));
+import { cliEntry, useWorkspace } from '../helpers/workspace.js';
 
 const SKIP_SYMLINK = process.platform === 'win32';
 
-const state = { workdir: '', argv: [] };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-entry-'));
-	state.argv = [...process.argv];
-});
+const { state } = useWorkspace();
+const original = { argv: [...process.argv] };
 
 afterEach(() => {
-	process.argv = state.argv;
-	rmSync(state.workdir, { recursive: true, force: true });
+	process.argv = [...original.argv];
 });
 
 describe('isCliInvocation', () => {

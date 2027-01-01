@@ -1,26 +1,12 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { discoverEditorConfigs, IGNORED_DIRS } from '../../src/discover.js';
 import { logger } from '../../src/utils/logger.js';
+import { useWorkspace } from '../helpers/workspace.js';
 
-const state = { workdir: '' };
-
-beforeEach(() => {
-	state.workdir = mkdtempSync(join(tmpdir(), 'editorconfig-discover-'));
-});
-
-afterEach(() => {
-	try {
-		chmodSync(state.workdir, 0o755);
-	}
-	catch {
-		// Best-effort restore so afterEach can clean up.
-	}
-	rmSync(state.workdir, { recursive: true, force: true });
-});
+const { state } = useWorkspace();
 
 function captureWarnings(fn) {
 	const original = logger.warn;
