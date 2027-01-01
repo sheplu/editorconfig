@@ -79,6 +79,21 @@ describe('--strict outside check mode', () => {
 	});
 });
 
+describe('validation order', () => {
+	it('checks the flags before loading the template', () => {
+		const result = runCli(['--mode=write', '--json', '--template=missing'], { cwd: state.workdir });
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /--json is only supported with --mode=check/u);
+		assert.doesNotMatch(result.stderr, /does not exist/u);
+	});
+
+	it('checks the mode before loading the template', () => {
+		const result = runCli(['--mode=nope', '--template=missing'], { cwd: state.workdir });
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /invalid command/u);
+	});
+});
+
 describe('empty --path', () => {
 	for (const mode of ['write', 'check', 'fix']) {
 		it(`is rejected with --mode=${mode} and leaves the default file alone`, () => {
