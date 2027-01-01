@@ -9,10 +9,11 @@ import { runWrite } from './write-flow.js';
 
 const OVERRIDES_FAILED = Symbol('overrides-failed');
 const PRESET_FAILED = Symbol('preset-failed');
-const CHECK_ONLY_FLAGS = [
-	{ name: 'recursive', label: '--recursive (-r)' },
-	{ name: 'strict', label: '--strict (-s)' },
-	{ name: 'json', label: '--json' },
+const SINGLE_MODE_FLAGS = [
+	{ name: 'recursive', label: '--recursive (-r)', mode: 'check' },
+	{ name: 'strict', label: '--strict (-s)', mode: 'check' },
+	{ name: 'json', label: '--json', mode: 'check' },
+	{ name: 'dryRun', label: '--dry-run', mode: 'write' },
 ];
 
 function resolvePresetName(presetValue) {
@@ -82,19 +83,26 @@ function dispatchCheck({ path, languages, strict, overrides, recursive, json }) 
 	}
 }
 
-function rejectCheckOnlyFlags(values) {
-	const used = CHECK_ONLY_FLAGS.find(({ name }) => values[name]);
+function rejectUnsupportedFlags(mode, values) {
+	const used = SINGLE_MODE_FLAGS.find((flag) => flag.mode !== mode && values[flag.name]);
 	if (!used) {
 		return false;
 	}
-	logger.error(`${used.label} is only supported with --mode=check`);
+	logger.error(`${used.label} is only supported with --mode=${used.mode}`);
 	process.exitCode = 1;
 	return true;
 }
 
-async function dispatchWrite({ path, overwrite, languages, overrides }) {
+function handleCheck({ path, dryRun, languages, strict, overrides, recursive, json }) {
+	if (rejectUnsupportedFlags('check', { dryRun })) {
+		return;
+	}
+	dispatchCheck({ path, languages, strict, overrides, recursive, json });
+}
+
+async function dispatchWrite({ path, overwrite, dryRun, languages, overrides }) {
 	try {
-		await runWrite({ path, overwrite, parsedLanguages: languages, overrides });
+		await runWrite({ path, overwrite, dryRun, parsedLanguages: languages, overrides });
 	}
 	catch (error) {
 		logger.error(error.message);
@@ -102,11 +110,11 @@ async function dispatchWrite({ path, overwrite, languages, overrides }) {
 	}
 }
 
-async function handleWrite({ path, overwrite, languages, strict, overrides, recursive, json }) {
-	if (rejectCheckOnlyFlags({ recursive, strict, json })) {
+async function handleWrite({ path, overwrite, dryRun, languages, strict, overrides, recursive, json }) {
+	if (rejectUnsupportedFlags('write', { recursive, strict, json })) {
 		return;
 	}
-	await dispatchWrite({ path, overwrite, languages, overrides });
+	await dispatchWrite({ path, overwrite, dryRun, languages, overrides });
 }
 
 async function dispatchFix({ path, overwrite, languages, overrides }) {
@@ -119,8 +127,8 @@ async function dispatchFix({ path, overwrite, languages, overrides }) {
 	}
 }
 
-async function handleFix({ path, overwrite, languages, strict, overrides, recursive, json }) {
-	if (rejectCheckOnlyFlags({ recursive, strict, json })) {
+async function handleFix({ path, overwrite, dryRun, languages, strict, overrides, recursive, json }) {
+	if (rejectUnsupportedFlags('fix', { recursive, strict, json, dryRun })) {
 		return;
 	}
 	await dispatchFix({ path, overwrite, languages, overrides });
@@ -131,15 +139,15 @@ function reportInvalidCommand() {
 	process.exitCode = 1;
 }
 
-function runCommand({ mode, path, overwrite, languages, strict, overrides, recursive, json }) {
+function runCommand({ mode, path, overwrite, dryRun, languages, strict, overrides, recursive, json }) {
 	if (mode === 'write') {
-		return handleWrite({ path, overwrite, languages, strict, overrides, recursive, json });
+		return handleWrite({ path, overwrite, dryRun, languages, strict, overrides, recursive, json });
 	}
 	if (mode === 'check') {
-		return dispatchCheck({ path, languages, strict, overrides, recursive, json });
+		return handleCheck({ path, dryRun, languages, strict, overrides, recursive, json });
 	}
 	if (mode === 'fix') {
-		return handleFix({ path, overwrite, languages, strict, overrides, recursive, json });
+		return handleFix({ path, overwrite, dryRun, languages, strict, overrides, recursive, json });
 	}
 	reportInvalidCommand();
 }
@@ -157,6 +165,7 @@ export async function dispatchValues(values) {
 		mode: values.mode,
 		path: resolveCheckPath(values),
 		overwrite: values.overwrite,
+		dryRun: Boolean(values['dry-run']),
 		languages: parseLanguages(values.languages),
 		strict: values.strict,
 		overrides: withPreset(overrides, preset),
