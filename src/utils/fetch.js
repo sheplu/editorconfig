@@ -20,7 +20,7 @@ export function checkContentLength(response, url) {
 	if (header === null) {
 		return;
 	}
-	const bytes = Number.parseInt(header, 10);
+	const bytes = Number(header);
 	if (Number.isFinite(bytes) && bytes > MAX_BYTES) {
 		rejectOversized(url);
 	}

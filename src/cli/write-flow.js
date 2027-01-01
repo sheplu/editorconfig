@@ -18,7 +18,7 @@ function resolveToken(token) {
 	if (!/^\d+$/u.test(token)) {
 		return token;
 	}
-	const index = Number.parseInt(token, 10);
+	const index = Number(token);
 	if (index < 1 || index > AVAILABLE_LANGUAGES.length) {
 		throw new Error(`language index out of range: '${token}' (valid: 1-${AVAILABLE_LANGUAGES.length})`);
 	}

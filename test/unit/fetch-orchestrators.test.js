@@ -5,7 +5,7 @@ import {
 	fetchTemplate,
 	performFetch,
 } from '../../src/utils/fetch.js';
-import { makeResponse, ONE_MB, streamFrom, trackedStream } from './fetch-helpers.js';
+import { makeResponse, ONE_MB, streamFrom, streamText, trackedStream } from './fetch-helpers.js';
 
 const state = { originalFetch: globalThis.fetch };
 
@@ -20,7 +20,7 @@ afterEach(() => {
 describe('performFetch', () => {
 	it('returns the body on a 200 response', async () => {
 		globalThis.fetch = () => Promise.resolve(makeResponse({
-			stream: streamFrom(new TextEncoder().encode('hello')),
+			stream: streamText('hello'),
 		}));
 		const text = await performFetch('https://example.com/x', new AbortController().signal);
 		assert.equal(text, 'hello');
@@ -34,7 +34,7 @@ describe('performFetch', () => {
 				return Promise.resolve(makeResponse({ status: 302, headers: { location: '/final' } }));
 			}
 			return Promise.resolve(makeResponse({
-				stream: streamFrom(new TextEncoder().encode('done')),
+				stream: streamText('done'),
 			}));
 		};
 		const text = await performFetch('https://example.com/start', new AbortController().signal);
@@ -82,7 +82,7 @@ describe('performFetch — body cleanup', () => {
 					stream: trackedStream(flags),
 				}));
 			}
-			return Promise.resolve(makeResponse({ stream: streamFrom(new TextEncoder().encode('done')) }));
+			return Promise.resolve(makeResponse({ stream: streamText('done') }));
 		};
 		const text = await performFetch('https://example.com/start', new AbortController().signal);
 		assert.equal(text, 'done');
@@ -156,7 +156,7 @@ describe('fetchTemplate — signal teardown', () => {
 		globalThis.fetch = (_url, { signal }) => {
 			seen.signal = signal;
 			return Promise.resolve(makeResponse({
-				stream: streamFrom(new TextEncoder().encode('contents')),
+				stream: streamText('contents'),
 			}));
 		};
 		await fetchTemplate('https://example.com/x');
@@ -167,7 +167,7 @@ describe('fetchTemplate — signal teardown', () => {
 describe('fetchTemplate', () => {
 	it('resolves with the body on a successful fetch', async () => {
 		globalThis.fetch = () => Promise.resolve(makeResponse({
-			stream: streamFrom(new TextEncoder().encode('contents')),
+			stream: streamText('contents'),
 		}));
 		const text = await fetchTemplate('https://example.com/x');
 		assert.equal(text, 'contents');
