@@ -168,7 +168,8 @@ What a fix does to the file:
 
 - Sections whose body already matches are kept **verbatim**, comments included; only drifted or missing sections are regenerated from the template.
 - Preamble comments are preserved above the (single) `root = true` line; stray `key = value` pairs sitting outside any section (which editors ignore) are removed and listed in the preview.
-- Unknown sections are removed, invalid lines are dropped, duplicated headers are consolidated into one canonical section, and sections are reordered to the canonical layout (`[*]` first) — all of it shown in the preview.
+- Unknown sections are removed, invalid lines are dropped, duplicated headers are consolidated into one canonical section, and `[*]` is moved first — all of it shown in the preview.
+- Language sections keep their order, because later sections take precedence. Missing sections are added at the end.
 - Comments inside a regenerated section cannot be kept; the preview lists each one as `- # … (comment will be removed)` before you confirm.
 - Line endings are preserved: a CRLF file is rewritten as CRLF, an LF file as LF.
 

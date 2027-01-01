@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
 import {
-	AVAILABLE_LANGUAGES,
 	BASE_SECTION_HEADER,
 	fromFirstHeader,
 	isCommentLine,
@@ -165,12 +164,10 @@ export function dominantLineEnding(text) {
 export function composeFixedContent({ parsed, diffs, targetLanguages, overrides, lineEnding = '\n' }) {
 	const { rawBlocks } = parsed;
 	const diffsByHeader = new Map(diffs.map((diff) => [diff.header, diff]));
-	const targets = new Set(targetLanguages);
-	const ordered = AVAILABLE_LANGUAGES.filter((name) => targets.has(name));
 	const blocks = [
 		preservedPreambleBlock(parsed.preamble),
 		sectionBlock({ header: BASE_SECTION_HEADER, language: 'base', diffsByHeader, rawBlocks, overrides }),
-		...ordered.map((name) => sectionBlock({
+		...targetLanguages.map((name) => sectionBlock({
 			header: languageToHeader(name),
 			language: name,
 			diffsByHeader,
