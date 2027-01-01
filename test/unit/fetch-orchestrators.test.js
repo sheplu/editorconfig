@@ -150,6 +150,20 @@ describe('describeFetchError', () => {
 	});
 });
 
+describe('describeFetchError — underlying reason', () => {
+	const cases = {
+		'the message of the cause': [new Error('getaddrinfo ENOTFOUND nope.invalid'), 'getaddrinfo ENOTFOUND nope.invalid'],
+		'the code when the cause has no message': [{ message: '', code: 'ECONNREFUSED' }, 'ECONNREFUSED'],
+		'a cause that is not an error': ['closed', 'closed'],
+	};
+	for (const [name, [cause, reason]] of Object.entries(cases)) {
+		it(`adds ${name}`, () => {
+			const result = describeFetchError('https://nope.invalid/x', new TypeError('fetch failed', { cause }));
+			assert.equal(result.message, `failed to fetch 'https://nope.invalid/x': fetch failed (${reason})`);
+		});
+	}
+});
+
 describe('fetchTemplate — signal teardown', () => {
 	it('aborts its signal after settling so no connection can linger', async () => {
 		const seen = { signal: false };
