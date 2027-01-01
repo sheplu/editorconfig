@@ -1,5 +1,10 @@
 import { parseCliArgs, printHelp, printVersion } from './options.js';
-import { dispatchValues } from './dispatch.js';
+
+// Loaded on demand, so that --help and --version stay fast.
+async function runCommand(values) {
+	const { dispatchValues } = await import('./dispatch.js');
+	await dispatchValues(values);
+}
 
 export async function main(args) {
 	const parsed = parseCliArgs(args);
@@ -14,5 +19,5 @@ export async function main(args) {
 		printVersion();
 		return;
 	}
-	await dispatchValues(parsed.values);
+	await runCommand(parsed.values);
 }

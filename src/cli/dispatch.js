@@ -1,32 +1,14 @@
 import { DEFAULT_PRESET, EMPTY_OVERRIDES, resolvePreset } from '../templates/index.js';
-import { loadCustomTemplate } from '../templates/custom-template.js';
-import { runCheck } from '../check.js';
-import { NO_LANGUAGE_FILTER } from '../compare.js';
-import { runCheckRecursive } from '../check-recursive.js';
 import { logger } from '../utils/logger.js';
-import { NOT_PROVIDED, parseLanguages } from './options.js';
-import { runFixCommand } from './fix-flow.js';
-import { runInit } from './init-flow.js';
-import { runWrite } from './write-flow.js';
+import { parseLanguages } from './options.js';
 
-function runCheckCommand({ path, parsedLanguages, strict, overrides, recursive, json }) {
-	let filter = parsedLanguages;
-	if (filter === NOT_PROVIDED) {
-		filter = NO_LANGUAGE_FILTER;
-	}
-	if (recursive) {
-		runCheckRecursive({ startDir: path, parsedLanguages: filter, strict, overrides, json });
-		return;
-	}
-	runCheck({ path, parsedLanguages: filter, strict, overrides, json });
-}
-
-// `flags` lists the restricted flags that a mode accepts. Flags without a label below work in every mode.
+// `load` imports the file that runs the mode: loading only that one makes every command start faster.
+// `flags` lists the restricted flags that the mode accepts. Flags without a label below work in every mode.
 const MODES = {
-	init: { run: runInit, flags: [] },
-	write: { run: runWrite, flags: ['dry-run', 'template'] },
-	check: { run: runCheckCommand, flags: ['recursive', 'strict', 'json', 'template'] },
-	fix: { run: runFixCommand, flags: ['template'] },
+	init: { load: () => import('./init-flow.js'), flags: [] },
+	write: { load: () => import('./write-flow.js'), flags: ['dry-run', 'template'] },
+	check: { load: () => import('./check-flow.js'), flags: ['recursive', 'strict', 'json', 'template'] },
+	fix: { load: () => import('./fix-flow.js'), flags: ['template'] },
 };
 
 const RESTRICTED_FLAGS = {
@@ -77,11 +59,12 @@ function resolvePresetName(value = DEFAULT_PRESET) {
 	return name;
 }
 
-function loadTemplate(template) {
+async function loadTemplate(template) {
 	if (typeof template !== 'string') {
 		return EMPTY_OVERRIDES;
 	}
-	return loadCustomTemplate(template);
+	const { loadCustomTemplate } = await import('../templates/custom-template.js');
+	return await loadCustomTemplate(template);
 }
 
 async function resolveOverrides(values) {
@@ -93,7 +76,8 @@ async function resolveOverrides(values) {
 async function runMode(values) {
 	// Before loading the template, which can be a download.
 	validate(values);
-	await MODES[values.mode].run({
+	const { run } = await MODES[values.mode].load();
+	await run({
 		path: resolvePath(values),
 		overwrite: values.overwrite,
 		dryRun: Boolean(values['dry-run']),
