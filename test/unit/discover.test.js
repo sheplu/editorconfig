@@ -43,6 +43,18 @@ describe('discoverEditorConfigs — symlinks', () => {
 		const { paths } = discoverEditorConfigs(state.workdir);
 		assert.deepEqual(paths, [join(state.workdir, 'real', '.editorconfig')]);
 	});
+
+	it('ignores .editorconfig links that are broken, circular or point to a directory', () => {
+		for (const name of ['broken', 'circular', 'folder']) {
+			mkdirSync(join(state.workdir, name));
+		}
+		symlinkSync('missing', join(state.workdir, 'broken', '.editorconfig'));
+		symlinkSync('.editorconfig', join(state.workdir, 'circular', '.editorconfig'));
+		symlinkSync('..', join(state.workdir, 'folder', '.editorconfig'), 'dir');
+
+		const { paths } = discoverEditorConfigs(state.workdir);
+		assert.deepEqual(paths, []);
+	});
 });
 
 function setupLockedDir() {
