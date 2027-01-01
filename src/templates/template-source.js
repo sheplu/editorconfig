@@ -1,13 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { fetchTemplate } from '../utils/fetch.js';
+import { readTextFile } from '../utils/read-file.js';
 import { isHttpScheme, tryParseUrl } from '../utils/url.js';
-
-function readLocalFile(path) {
-	if (!existsSync(path)) {
-		throw new Error(`custom template '${path}' does not exist`);
-	}
-	return readFileSync(path, 'utf8');
-}
 
 export async function readTemplateText(input) {
 	if (typeof input !== 'string' || input.trim() === '') {
@@ -20,5 +13,5 @@ export async function readTemplateText(input) {
 		}
 		return await fetchTemplate(url.href);
 	}
-	return readLocalFile(input);
+	return readTextFile(input, `custom template '${input}' does not exist`);
 }

@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import {
 	BASE_SECTION_HEADER,
 	EMPTY_OVERRIDES,
@@ -11,6 +10,7 @@ import {
 	templateSectionText,
 } from './templates/index.js';
 import { writeFileAtomic } from './utils/atomic-write.js';
+import { readTextFile } from './utils/read-file.js';
 import { NOT_PROVIDED } from './cli/options.js';
 import { buildSectionDiffs, hasChanges, resolveTargetLanguages } from './fix-diffs.js';
 
@@ -69,10 +69,7 @@ export function composeFixedContent({ parsed, diffs, targetLanguages, overrides,
 
 // Reads the file and lists what a fix would change, without writing anything.
 export function planFix({ path, parsedLanguages = NOT_PROVIDED, overrides = EMPTY_OVERRIDES }) {
-	if (!existsSync(path)) {
-		throw new Error(`'${path}' does not exist. Use --mode=write to create it.`);
-	}
-	const text = readFileSync(path, 'utf8');
+	const text = readTextFile(path, `'${path}' does not exist. Use --mode=write to create it.`);
 	const parsed = parseSections(text);
 	const targetLanguages = resolveTargetLanguages(parsed, parsedLanguages);
 	const diffs = buildSectionDiffs(parsed, targetLanguages, overrides);

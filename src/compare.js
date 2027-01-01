@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import {
 	BASE_SECTION_HEADER,
 	baseSectionOutOfOrder,
@@ -11,6 +10,7 @@ import {
 	resolveLanguageNames,
 } from './templates/index.js';
 import { duplicatedHeaders, strayPreambleLines, supersededRoots } from './structure.js';
+import { readTextFile } from './utils/read-file.js';
 
 export const NO_LANGUAGE_FILTER = Symbol('check-no-language-filter');
 
@@ -126,11 +126,7 @@ export function compareEditorConfigForRole({
 	overrides = EMPTY_OVERRIDES,
 	role = 'root',
 }) {
-	if (!existsSync(path)) {
-		throw new Error(`'${path}' does not exist`);
-	}
-	const text = readFileSync(path, 'utf8');
-	const parsed = parseSections(text);
+	const parsed = parseSections(readTextFile(path, `'${path}' does not exist`));
 	const baseIssues = buildBaseIssuesForRole(parsed, role);
 	const syntaxIssues = buildSyntaxIssues(parsed);
 	const effectiveLanguages = effectiveLanguagesForRole(parsedLanguages, role);
