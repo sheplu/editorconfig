@@ -206,17 +206,17 @@ describe('smoke: check negative', () => {
 	});
 });
 
-describe('smoke: symlinked bin invocation', { skip: process.platform === 'win32' }, () => {
-	function runViaSymlink(args) {
-		const link = join(state.workdir, 'editorconfig-link');
-		symlinkSync(cliEntry, link);
-		return spawnSync(process.execPath, [link, ...args], {
-			encoding: 'utf8',
-			stdio: ['ignore', 'pipe', 'pipe'],
-			cwd: state.workdir,
-		});
-	}
+function runViaSymlink(args) {
+	const link = join(state.workdir, 'editorconfig-link');
+	symlinkSync(cliEntry, link);
+	return spawnSync(process.execPath, [link, ...args], {
+		encoding: 'utf8',
+		stdio: ['ignore', 'pipe', 'pipe'],
+		cwd: state.workdir,
+	});
+}
 
+describe('smoke: symlinked bin invocation', { skip: process.platform === 'win32' }, () => {
 	it('--version via a bin-style symlink exits 0 with non-empty stdout', () => {
 		const result = runViaSymlink(['--version']);
 		assert.equal(result.status, 0);

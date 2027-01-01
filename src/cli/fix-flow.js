@@ -79,6 +79,14 @@ function flagNoteLines(diff) {
 	return notes;
 }
 
+function formatInvalidLines(invalidLines) {
+	return invalidLines.map(({ line, text }) => `    - line ${line}: ${text}`);
+}
+
+function formatDroppedComments(comments) {
+	return comments.map((comment) => `    - ${comment.trim()} (comment will be removed)`);
+}
+
 function sectionNoteLines(diff) {
 	const notes = flagNoteLines(diff);
 	if (diff.lines) {
@@ -93,20 +101,12 @@ function sectionNoteLines(diff) {
 	return notes;
 }
 
-function formatDroppedComments(comments) {
-	return comments.map((comment) => `    - ${comment.trim()} (comment will be removed)`);
-}
-
 function appendSectionLines(diff, lines) {
 	const glyph = STATUS_GLYPHS[diff.status];
 	const label = STATUS_LABELS[diff.status];
 	lines.push(`  ${glyph} ${diff.header} — ${label}`);
 	lines.push(...sectionNoteLines(diff));
 	lines.push('');
-}
-
-function formatInvalidLines(invalidLines) {
-	return invalidLines.map(({ line, text }) => `    - line ${line}: ${text}`);
 }
 
 export function formatDiff(diffs, displayPath) {
