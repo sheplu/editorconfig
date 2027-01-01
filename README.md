@@ -317,7 +317,7 @@ node --run test:coverage    # coverage with 95% threshold
 node --run lint             # oxlint
 ```
 
-CI runs lint, audit, and the full suite on every PR across Node 24 / 26.
+CI checks the commit messages and runs lint, audit, and the full suite on every PR across Node 24 / 26.
 
 ## Documentation
 
