@@ -157,15 +157,29 @@ export function baseSectionOutOfOrder(sections) {
 	return firstKnownAt !== -1 && firstKnownAt < lastBaseAt;
 }
 
-export function expectedBodyForLanguage(language, overrides = EMPTY_OVERRIDES) {
-	if (overrides.bodies.has(language)) {
-		return overrides.bodies.get(language);
-	}
-	const templates = resolvePreset(overrides.preset ?? DEFAULT_PRESET);
+// A recursive check compares many files with the same few templates: parse each of them once.
+const builtinBodies = new Map();
+
+function parseBuiltinBody(templates, language) {
 	if (language === 'base') {
 		return parseSection(bodyAfterFirstHeader(templates.base));
 	}
 	return parseSection(bodyAfterHeader(templates.languages[language]));
+}
+
+function builtinBody(preset, language) {
+	const id = `${preset}:${language}`;
+	if (!builtinBodies.has(id)) {
+		builtinBodies.set(id, parseBuiltinBody(resolvePreset(preset), language));
+	}
+	return builtinBodies.get(id);
+}
+
+export function expectedBodyForLanguage(language, overrides = EMPTY_OVERRIDES) {
+	if (overrides.bodies.has(language)) {
+		return overrides.bodies.get(language);
+	}
+	return builtinBody(overrides.preset ?? DEFAULT_PRESET, language);
 }
 
 export function resolveLanguageNames(languageNames) {

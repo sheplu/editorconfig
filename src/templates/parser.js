@@ -149,7 +149,10 @@ export function parseSections(text) {
 		sections,
 		preamble,
 		diagnostics: collectDiagnostics(lines),
-		rawBlocks: rawBlocksFrom(sections),
+		// Only fix and custom templates need the source text, so build it on demand.
+		get rawBlocks() {
+			return rawBlocksFrom(sections);
+		},
 	};
 }
 
