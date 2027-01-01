@@ -19,8 +19,9 @@ afterEach(() => {
 	rmSync(state.workdir, { recursive: true, force: true });
 });
 
-function runCli(args) {
+function runCli(args, { cwd } = {}) {
 	return spawnSync(process.execPath, [cliEntry, ...args], {
+		cwd,
 		encoding: 'utf8',
 		stdio: ['ignore', 'pipe', 'pipe'],
 	});
@@ -76,6 +77,19 @@ describe('--strict outside check mode', () => {
 		assert.match(result.stderr, /--strict \(-s\) is only supported with --mode=check/u);
 		assert.equal(readFileSync(state.target, 'utf8'), '[*]\nindent_style = space\n');
 	});
+});
+
+describe('empty --path', () => {
+	for (const mode of ['write', 'check', 'fix']) {
+		it(`is rejected with --mode=${mode} and leaves the default file alone`, () => {
+			const previous = '[*]\nindent_style = space\n';
+			writeFileSync(state.target, previous, 'utf8');
+			const result = runCli([`--mode=${mode}`, '--path=', '--overwrite'], { cwd: state.workdir });
+			assert.equal(result.status, 1);
+			assert.match(result.stderr, /--path must not be empty/u);
+			assert.equal(readFileSync(state.target, 'utf8'), previous);
+		});
+	}
 });
 
 describe('check mode — file not found', () => {

@@ -57,7 +57,7 @@ function withPreset(overrides, preset) {
 }
 
 function resolveCheckPath(values) {
-	if (typeof values.path === 'string' && values.path.length > 0) {
+	if (typeof values.path === 'string') {
 		return values.path;
 	}
 	if (values.recursive) {
@@ -182,8 +182,18 @@ function runCommand({ mode, path, overwrite, dryRun, languages, strict, override
 	reportInvalidCommand();
 }
 
+// An empty value usually comes from an unset shell variable: falling back to the default could overwrite the wrong file.
+function rejectEmptyPath({ path }) {
+	if (path !== '') {
+		return false;
+	}
+	logger.error('--path must not be empty');
+	process.exitCode = 1;
+	return true;
+}
+
 export async function dispatchValues(values) {
-	if (rejectInitTemplate(values)) {
+	if (rejectEmptyPath(values) || rejectInitTemplate(values)) {
 		return;
 	}
 	const preset = resolvePresetName(values.preset);
