@@ -6,34 +6,33 @@ import {
 	headerToLanguage,
 	isCommentLine,
 	languageToHeader,
+	NO_LANGUAGE_LIST,
 	resolveLanguageNames,
+	sectionLanguage,
+	splitPair,
 } from './templates/index.js';
 import {
 	duplicatedHeaders,
-	pairFromLine,
 	rootDeclarations,
 	strayPreambleLines,
 	supersededRoots,
 } from './structure.js';
-import { NOT_PROVIDED } from './cli/options.js';
 
 // In file order, because later sections take precedence. For a duplicated section, the last copy is the one that counts.
 export function detectLanguages(parsed) {
 	const languages = new Set();
 	for (const section of parsed.sections) {
-		if (section.header !== BASE_SECTION_HEADER) {
-			const language = headerToLanguage(section.header);
-			if (language) {
-				languages.delete(language);
-				languages.add(language);
-			}
+		const language = headerToLanguage(section.header);
+		if (language) {
+			languages.delete(language);
+			languages.add(language);
 		}
 	}
 	return [...languages];
 }
 
 function mergeLanguages(detected, parsedLanguages) {
-	if (parsedLanguages === NOT_PROVIDED) {
+	if (parsedLanguages === NO_LANGUAGE_LIST) {
 		return detected;
 	}
 	return [...new Set([...detected, ...resolveLanguageNames(parsedLanguages)])];
@@ -74,19 +73,12 @@ function diffKeys(actualBody, expectedBody) {
 	return { removed, added, changed };
 }
 
-function resolveSectionLanguage(section) {
-	if (section.header === BASE_SECTION_HEADER) {
-		return 'base';
-	}
-	return headerToLanguage(section.header);
-}
-
 function removedPairs(body) {
 	return [...body].map(([key, value]) => ({ key, value }));
 }
 
 function buildSectionDiff(section, overrides) {
-	const language = resolveSectionLanguage(section);
+	const language = sectionLanguage(section.header);
 
 	if (!language) {
 		// Itemize the pairs so the preview shows what the removal deletes.
@@ -141,7 +133,7 @@ function appendInvalidLines(diffs, parsed) {
 }
 
 function appendStrayPreamble(diffs, parsed) {
-	const removed = strayPreambleLines(parsed).map(({ text }) => pairFromLine(text));
+	const removed = strayPreambleLines(parsed).map(({ text }) => splitPair(text));
 	if (removed.length === 0) {
 		return;
 	}

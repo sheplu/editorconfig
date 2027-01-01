@@ -107,7 +107,6 @@ function customizeTemplates(answers, overrides) {
 			['base', applySettings(templateSectionText('base', overrides), baseSettings)],
 			['javascript', applySettings(templateSectionText('javascript', overrides), indentation)],
 		]),
-		hasRoot: overrides.hasRoot,
 		preset: overrides.preset,
 	};
 }

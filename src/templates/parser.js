@@ -3,14 +3,21 @@ export function isCommentLine(line) {
 	return trimmed.startsWith('#') || trimmed.startsWith(';');
 }
 
+function isHeaderLine(line) {
+	return /^\[.*\]$/u.test(line.trim());
+}
+
 function isIgnoredLine(line) {
-	if (line === '' || isCommentLine(line)) {
-		return true;
+	return line === '' || isCommentLine(line) || isHeaderLine(line);
+}
+
+// Splits `key = value`. The key is empty when the line is not a pair.
+export function splitPair(line) {
+	const equalsAt = line.indexOf('=');
+	if (equalsAt === -1) {
+		return { key: '', value: '' };
 	}
-	if (line.startsWith('[') && line.endsWith(']')) {
-		return true;
-	}
-	return false;
+	return { key: line.slice(0, equalsAt).trim().toLowerCase(), value: line.slice(equalsAt + 1).trim() };
 }
 
 // Standard keys whose values the EditorConfig core parsers lowercase
@@ -32,15 +39,10 @@ function normalizeValue(key, value) {
 }
 
 function applyKeyValue(body, line) {
-	const equalsAt = line.indexOf('=');
-	if (equalsAt === -1) {
-		return;
+	const { key, value } = splitPair(line);
+	if (key !== '') {
+		body.set(key, normalizeValue(key, value));
 	}
-	const key = line.slice(0, equalsAt).trim().toLowerCase();
-	if (key.length === 0) {
-		return;
-	}
-	body.set(key, normalizeValue(key, line.slice(equalsAt + 1).trim()));
 }
 
 export function parseSection(block) {
@@ -64,7 +66,7 @@ function finishSection({ header, lines }) {
 
 function processLine(state, line) {
 	const trimmed = line.trim();
-	if (/^\[.*\]$/u.test(trimmed)) {
+	if (isHeaderLine(trimmed)) {
 		if (state.current) {
 			state.sections.push(finishSection(state.current));
 		}
@@ -90,14 +92,7 @@ function splitSections(lines) {
 }
 
 function isValidLine(trimmed) {
-	if (trimmed === '' || trimmed.startsWith('#') || trimmed.startsWith(';')) {
-		return true;
-	}
-	if (/^\[.*\]$/u.test(trimmed)) {
-		return true;
-	}
-	const equalsAt = trimmed.indexOf('=');
-	return equalsAt !== -1 && trimmed.slice(0, equalsAt).trim().length > 0;
+	return isIgnoredLine(trimmed) || splitPair(trimmed).key !== '';
 }
 
 export function collectDiagnostics(lines) {
@@ -168,14 +163,9 @@ export function compareSection(actualBody, expectedBody) {
 	return { ok: true };
 }
 
-export function bodyAfterHeader(template) {
-	const headerEnd = template.indexOf('\n');
-	return template.slice(headerEnd + 1);
-}
-
 export function bodyAfterFirstHeader(template) {
 	const lines = template.split('\n');
-	const headerIndex = lines.findIndex((line) => /^\[.*\]$/u.test(line.trim()));
+	const headerIndex = lines.findIndex((line) => isHeaderLine(line));
 	if (headerIndex === -1) {
 		return template;
 	}
@@ -184,7 +174,7 @@ export function bodyAfterFirstHeader(template) {
 
 export function fromFirstHeader(text) {
 	const lines = text.split('\n');
-	const headerIndex = lines.findIndex((line) => /^\[.*\]$/u.test(line.trim()));
+	const headerIndex = lines.findIndex((line) => isHeaderLine(line));
 	if (headerIndex === -1) {
 		return text;
 	}
@@ -196,8 +186,4 @@ export function stripInvalidLines(block) {
 		.split('\n')
 		.filter((line) => isValidLine(line.trim()))
 		.join('\n');
-}
-
-export function extractRawSections(text) {
-	return parseSections(text).rawBlocks;
 }

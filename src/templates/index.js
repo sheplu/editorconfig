@@ -3,7 +3,7 @@ import {
 	LANGUAGE_TEMPLATES,
 	resolvePreset,
 } from './presets.js';
-import { bodyAfterFirstHeader, bodyAfterHeader, parseSection } from './parser.js';
+import { bodyAfterFirstHeader, parseSection } from './parser.js';
 
 export { base } from './base.js';
 export { javascript } from './javascript.js';
@@ -31,13 +31,18 @@ export {
 	bodyAfterFirstHeader,
 	collectDiagnostics,
 	compareSection,
-	extractRawSections,
 	fromFirstHeader,
 	isCommentLine,
 	parseSection,
 	parseSections,
+	splitPair,
 	stripInvalidLines,
 } from './parser.js';
+
+export const BASE_SECTION_HEADER = '[*]';
+
+// Means that no languages were given. An empty list is different: it means the base section only.
+export const NO_LANGUAGE_LIST = Symbol('no-language-list');
 
 export const AVAILABLE_LANGUAGES = [
 	'javascript',
@@ -88,98 +93,18 @@ export function joinSections(sections) {
 export const EMPTY_OVERRIDES = Object.freeze({
 	bodies: new Map(),
 	rawSections: new Map(),
-	hasRoot: false,
 });
 
-function pickSection(name, builtin, overrides) {
-	if (overrides.rawSections.has(name)) {
-		return overrides.rawSections.get(name);
+function builtinSectionText(language, preset = DEFAULT_PRESET) {
+	const templates = resolvePreset(preset);
+	if (language === 'base') {
+		return templates.base;
 	}
-	return builtin;
+	return templates.languages[language];
 }
 
 export function templateSectionText(language, overrides = EMPTY_OVERRIDES) {
-	const templates = resolvePreset(overrides.preset ?? DEFAULT_PRESET);
-	if (language === 'base') {
-		return pickSection('base', templates.base, overrides);
-	}
-	return pickSection(language, templates.languages[language], overrides);
-}
-
-export function composeEditorConfig(languageNames = [], overrides = EMPTY_OVERRIDES) {
-	const templates = resolvePreset(overrides.preset ?? DEFAULT_PRESET);
-	const resolved = new Set();
-	for (const raw of languageNames) {
-		const name = ALIASES[raw] ?? raw;
-		if (!Object.hasOwn(LANGUAGE_TEMPLATES, name)) {
-			throw new Error(
-				`unknown language: '${raw}'. Available: ${AVAILABLE_LANGUAGES.join(', ')}`,
-			);
-		}
-		resolved.add(name);
-	}
-	const ordered = AVAILABLE_LANGUAGES.filter((name) => resolved.has(name));
-	const sections = [
-		pickSection('base', templates.base, overrides),
-		...ordered.map((name) => pickSection(name, templates.languages[name], overrides)),
-	];
-	return joinSections(sections);
-}
-
-const BASE_HEADER = '[*]';
-
-function extractHeader(template) {
-	return template.split('\n', 1)[0];
-}
-
-const HEADER_TO_LANGUAGE = new Map(
-	AVAILABLE_LANGUAGES.map((name) => [extractHeader(LANGUAGE_TEMPLATES[name]), name]),
-);
-
-export function headerToLanguage(header) {
-	return HEADER_TO_LANGUAGE.get(header);
-}
-
-// Later matching sections take precedence (spec: file processing), so
-// [*] must be declared before any language section in a canonical file.
-// A later duplicate is equally dangerous: it silently overrides the language sections' settings.
-export function baseSectionOutOfOrder(sections) {
-	let lastBaseAt = -1;
-	for (const [index, section] of sections.entries()) {
-		if (section.header === BASE_HEADER) {
-			lastBaseAt = index;
-		}
-	}
-	if (lastBaseAt === -1) {
-		return false;
-	}
-	const firstKnownAt = sections.findIndex((section) => HEADER_TO_LANGUAGE.has(section.header));
-	return firstKnownAt !== -1 && firstKnownAt < lastBaseAt;
-}
-
-// A recursive check compares many files with the same few templates: parse each of them once.
-const builtinBodies = new Map();
-
-function parseBuiltinBody(templates, language) {
-	if (language === 'base') {
-		return parseSection(bodyAfterFirstHeader(templates.base));
-	}
-	return parseSection(bodyAfterHeader(templates.languages[language]));
-}
-
-function builtinBody(preset, language) {
-	const id = `${preset}:${language}`;
-	if (!builtinBodies.has(id)) {
-		builtinBodies.set(id, parseBuiltinBody(resolvePreset(preset), language));
-	}
-	return builtinBodies.get(id);
-}
-
-export function expectedBodyForLanguage(language, overrides = EMPTY_OVERRIDES) {
-	if (overrides.bodies.has(language)) {
-		return overrides.bodies.get(language);
-	}
-	return builtinBody(overrides.preset ?? DEFAULT_PRESET, language);
+	return overrides.rawSections.get(language) ?? builtinSectionText(language, overrides.preset);
 }
 
 export function resolveLanguageNames(languageNames) {
@@ -196,11 +121,70 @@ export function resolveLanguageNames(languageNames) {
 	return AVAILABLE_LANGUAGES.filter((name) => resolved.has(name));
 }
 
+export function composeEditorConfig(languageNames = [], overrides = EMPTY_OVERRIDES) {
+	const names = ['base', ...resolveLanguageNames(languageNames)];
+	return joinSections(names.map((name) => templateSectionText(name, overrides)));
+}
+
+function extractHeader(template) {
+	return template.split('\n', 1)[0];
+}
+
+const HEADER_TO_LANGUAGE = new Map(
+	AVAILABLE_LANGUAGES.map((name) => [extractHeader(LANGUAGE_TEMPLATES[name]), name]),
+);
+
+export function headerToLanguage(header) {
+	return HEADER_TO_LANGUAGE.get(header);
+}
+
+// Like headerToLanguage, with 'base' for [*].
+export function sectionLanguage(header) {
+	if (header === BASE_SECTION_HEADER) {
+		return 'base';
+	}
+	return headerToLanguage(header);
+}
+
+// Later matching sections take precedence (spec: file processing), so
+// [*] must be declared before any language section in a canonical file.
+// A later duplicate is equally dangerous: it silently overrides the language sections' settings.
+export function baseSectionOutOfOrder(sections) {
+	let lastBaseAt = -1;
+	for (const [index, section] of sections.entries()) {
+		if (section.header === BASE_SECTION_HEADER) {
+			lastBaseAt = index;
+		}
+	}
+	if (lastBaseAt === -1) {
+		return false;
+	}
+	const firstKnownAt = sections.findIndex((section) => HEADER_TO_LANGUAGE.has(section.header));
+	return firstKnownAt !== -1 && firstKnownAt < lastBaseAt;
+}
+
+// A recursive check compares many files with the same few templates: parse each of them once.
+const builtinBodies = new Map();
+
+function builtinBody(preset, language) {
+	const id = `${preset}:${language}`;
+	if (!builtinBodies.has(id)) {
+		const text = builtinSectionText(language, preset);
+		builtinBodies.set(id, parseSection(bodyAfterFirstHeader(text)));
+	}
+	return builtinBodies.get(id);
+}
+
+export function expectedBodyForLanguage(language, overrides = EMPTY_OVERRIDES) {
+	if (overrides.bodies.has(language)) {
+		return overrides.bodies.get(language);
+	}
+	return builtinBody(overrides.preset ?? DEFAULT_PRESET, language);
+}
+
 export function languageToHeader(language) {
 	if (language === 'base') {
-		return BASE_HEADER;
+		return BASE_SECTION_HEADER;
 	}
 	return extractHeader(LANGUAGE_TEMPLATES[language]);
 }
-
-export const BASE_SECTION_HEADER = BASE_HEADER;

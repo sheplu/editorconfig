@@ -2,7 +2,13 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { discoverEditorConfigs } from './discover.js';
 import { classify, crossFileIssues, parentConfigs } from './cascade.js';
-import { DEFAULT_PRESET, EMPTY_OVERRIDES, parseSections, resolveLanguageNames } from './templates/index.js';
+import {
+	DEFAULT_PRESET,
+	EMPTY_OVERRIDES,
+	NO_LANGUAGE_LIST,
+	parseSections,
+	resolveLanguageNames,
+} from './templates/index.js';
 import {
 	formatReport,
 	jsonSummary,
@@ -10,7 +16,7 @@ import {
 	reportToSections,
 	toJson,
 } from './report.js';
-import { compareEditorConfigForRole, NO_LANGUAGE_FILTER } from './compare.js';
+import { compareEditorConfigForRole } from './compare.js';
 import { isPermissionError } from './utils/errors.js';
 import { logger } from './utils/logger.js';
 import { directoryNoun, formatGlobalSummary } from './recursive-summary.js';
@@ -88,7 +94,7 @@ function buildFileEntries(tree, parsedLanguages, overrides) {
 		entries.push(buildEntry({
 			path: child,
 			role: 'child',
-			parsedLanguages: NO_LANGUAGE_FILTER,
+			parsedLanguages: NO_LANGUAGE_LIST,
 			overrides,
 		}));
 	}
@@ -229,8 +235,8 @@ function runWalk({ startDir, paths, skippedDirs, parsedLanguages, strict, overri
 	reportAndExit({ allEntries, allCrossIssues, strict, startDir, skippedDirs });
 }
 
-export function runCheckRecursive({ startDir: rawStart, parsedLanguages = NO_LANGUAGE_FILTER, strict, overrides = EMPTY_OVERRIDES, json }) {
-	if (parsedLanguages !== NO_LANGUAGE_FILTER) {
+export function runCheckRecursive({ startDir: rawStart, parsedLanguages = NO_LANGUAGE_LIST, strict, overrides = EMPTY_OVERRIDES, json }) {
+	if (parsedLanguages !== NO_LANGUAGE_LIST) {
 		// Validate the filter up front: an empty scan must not hide a typo (R22).
 		resolveLanguageNames(parsedLanguages);
 	}

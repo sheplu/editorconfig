@@ -193,7 +193,6 @@ describe('composeEditorConfig — errors and identity', () => {
 		const withDefaultPreset = {
 			bodies: new Map(),
 			rawSections: new Map(),
-			hasRoot: false,
 			preset: 'default',
 		};
 		assert.equal(
@@ -210,7 +209,6 @@ describe('composeEditorConfig — overrides', () => {
 			rawSections: new Map([
 				['base', 'root = true\n\n[*]\nindent_style = space\nindent_size = 2'],
 			]),
-			hasRoot: true,
 		};
 		const output = composeEditorConfig([], overrides);
 		assert.match(output, /^root = true\n\n\[\*\]\nindent_style = space\nindent_size = 2\n$/u);
@@ -222,7 +220,6 @@ describe('composeEditorConfig — overrides', () => {
 			rawSections: new Map([
 				['base', 'root = true\n\n[*]\nindent_style = space\nindent_size = 2'],
 			]),
-			hasRoot: true,
 		};
 		const output = composeEditorConfig(['javascript'], overrides);
 		assert.match(output, /\[\*\.\{js,jsx,ts,tsx,mjs,cjs\}\]\nindent_style = tab\n/u);
@@ -234,7 +231,6 @@ describe('composeEditorConfig — overrides', () => {
 			rawSections: new Map([
 				['javascript', '[*.{js,jsx,ts,tsx,mjs,cjs}]\nindent_style = space\nindent_size = 2'],
 			]),
-			hasRoot: false,
 		};
 		const output = composeEditorConfig(['javascript', 'markdown'], overrides);
 		assert.match(output, /\[\*\.\{js,jsx,ts,tsx,mjs,cjs\}\]\nindent_style = space\nindent_size = 2\n/u);

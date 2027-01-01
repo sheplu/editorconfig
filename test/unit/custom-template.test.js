@@ -26,7 +26,6 @@ indent_style = space
 indent_size = 2
 `);
 		const overrides = await loadCustomTemplate(state.template);
-		assert.equal(overrides.hasRoot, true);
 		assert.equal(overrides.bodies.size, 2);
 		assert.equal(overrides.bodies.get('base').get('indent_style'), 'space');
 		assert.equal(overrides.bodies.get('base').get('indent_size'), '2');
@@ -44,7 +43,6 @@ indent_size = 4
 trim_trailing_whitespace = false
 `);
 		const overrides = await loadCustomTemplate(state.template);
-		assert.equal(overrides.hasRoot, false);
 		assert.equal(overrides.bodies.size, 1);
 		assert.ok(overrides.bodies.has('markdown'));
 		assert.ok(!overrides.bodies.has('base'));
@@ -83,7 +81,6 @@ describe('loadCustomTemplate — line endings', () => {
 	it('parses a CRLF-line-ending template equivalently to LF', async () => {
 		write(OVERRIDE_BASE_MARKDOWN.replaceAll('\n', '\r\n'));
 		const overrides = await loadCustomTemplate(state.template);
-		assert.equal(overrides.hasRoot, true);
 		assert.equal(overrides.bodies.size, 2);
 		assert.equal(overrides.bodies.get('base').get('indent_style'), 'space');
 		assert.equal(overrides.bodies.get('markdown').get('indent_size'), '4');
@@ -177,7 +174,6 @@ indent_style = space
 indent_size = 2
 `);
 		const overrides = await loadCustomTemplate(state.template);
-		assert.equal(overrides.hasRoot, true);
 		assert.equal(overrides.bodies.size, 1);
 		assert.ok(overrides.bodies.has('base'));
 		assert.equal(overrides.bodies.get('base').get('indent_style'), 'space');
@@ -216,7 +212,6 @@ indent_style = space
 		write('# nothing to override yet\n; reserved for future use\n');
 		const overrides = await loadCustomTemplate(state.template);
 		assert.equal(overrides.bodies.size, 0);
-		assert.equal(overrides.hasRoot, false);
 	});
 });
 

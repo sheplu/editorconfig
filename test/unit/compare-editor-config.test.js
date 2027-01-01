@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
-import { compareEditorConfig, NO_LANGUAGE_FILTER } from '../../src/compare.js';
-import { parseSection } from '../../src/templates/index.js';
+import { compareEditorConfig } from '../../src/compare.js';
+import { NO_LANGUAGE_LIST, parseSection } from '../../src/templates/index.js';
 import {
 	BUILTIN_BASE_FILE,
 	TWO_SPACE_BASE_BODY,
@@ -15,7 +15,6 @@ function overridesWithBase(body) {
 	return {
 		bodies: new Map([['base', parseSection(body)]]),
 		rawSections: new Map(),
-		hasRoot: true,
 	};
 }
 
@@ -23,7 +22,7 @@ describe('compareEditorConfig — overrides match', () => {
 	it('reports match when the file matches the override base body', () => {
 		writeFileSync(state.target, TWO_SPACE_BASE_FILE, 'utf8');
 		const overrides = overridesWithBase(TWO_SPACE_BASE_BODY);
-		const report = compareEditorConfig(state.target, NO_LANGUAGE_FILTER, overrides);
+		const report = compareEditorConfig(state.target, NO_LANGUAGE_LIST, overrides);
 		assert.deepEqual(report.baseIssues, []);
 		assert.equal(report.results.length, 1);
 		assert.equal(report.results[0].header, '[*]');
@@ -35,7 +34,7 @@ describe('compareEditorConfig — overrides mismatch', () => {
 	it('reports mismatch when the file matches built-in but not the override', () => {
 		writeFileSync(state.target, BUILTIN_BASE_FILE, 'utf8');
 		const overrides = overridesWithBase(TWO_SPACE_BASE_BODY);
-		const report = compareEditorConfig(state.target, NO_LANGUAGE_FILTER, overrides);
+		const report = compareEditorConfig(state.target, NO_LANGUAGE_LIST, overrides);
 		assert.equal(report.results[0].status, 'mismatch');
 	});
 });
@@ -54,9 +53,8 @@ trim_trailing_whitespace = false
 				['javascript', new Map([['indent_style', 'space']])],
 			]),
 			rawSections: new Map(),
-			hasRoot: false,
 		};
-		const report = compareEditorConfig(state.target, NO_LANGUAGE_FILTER, overrides);
+		const report = compareEditorConfig(state.target, NO_LANGUAGE_LIST, overrides);
 		const mdResult = report.results.find((entry) => entry.header === '[*.md]');
 		assert.equal(mdResult.status, 'match');
 	});
@@ -75,7 +73,7 @@ trim_trailing_whitespace = false
 indent_style = tab
 `;
 		writeFileSync(state.target, file, 'utf8');
-		const report = compareEditorConfig(state.target, NO_LANGUAGE_FILTER);
+		const report = compareEditorConfig(state.target, NO_LANGUAGE_LIST);
 		assert.ok(report.baseIssues.some((issue) => issue.status === 'no-root'), 'the missing root must be reported');
 		assert.ok(report.baseIssues.some((issue) => issue.status === 'out-of-order'), 'the late [*] must also be reported');
 	});

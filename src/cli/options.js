@@ -4,6 +4,7 @@ import {
 	ALIASES,
 	AVAILABLE_LANGUAGES,
 	AVAILABLE_PRESETS,
+	NO_LANGUAGE_LIST,
 } from '../templates/index.js';
 import { logger } from '../utils/logger.js';
 
@@ -28,11 +29,9 @@ export function printVersion() {
 	logger.log(version);
 };
 
-export const NOT_PROVIDED = Symbol('languages-not-provided');
-
 export function parseLanguages(raw) {
 	if (typeof raw !== 'string') {
-		return NOT_PROVIDED;
+		return NO_LANGUAGE_LIST;
 	}
 	return raw
 		.split(',')
